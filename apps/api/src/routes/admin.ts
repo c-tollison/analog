@@ -4,7 +4,6 @@ import type { AppEnv } from '../lib/app-env.js';
 import { searchGoogleBooks } from '../lib/google-books.js';
 import { schemaValidator } from '../lib/validator.js';
 import { requireRole } from '../middleware/require-role.js';
-import adminChecks from './admin-checks.js';
 import adminItems from './admin-items.js';
 import adminPeople from './admin-people.js';
 import adminPublishers from './admin-publishers.js';
@@ -18,7 +17,6 @@ const admin = new Hono<AppEnv>()
     .route('/series', adminSeries)
     .route('/people', adminPeople)
     .route('/publishers', adminPublishers)
-    .route('/checks', adminChecks)
     .get(
         '/google',
         schemaValidator('query', AdminGoogleSearchQuerySchema),

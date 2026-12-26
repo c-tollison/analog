@@ -8,7 +8,6 @@ import {
     or,
     type SQL,
     schema,
-    sql,
 } from '@analog/db';
 import {
     AdminAddBookSchema,
@@ -49,11 +48,6 @@ import {
     refreshSeriesCover,
     seriesForItem,
 } from '../lib/books.js';
-import {
-    checkCountsByItem,
-    clearAppliedItemChecks,
-    clearItemChecks,
-} from '../lib/checks.js';
 import { toCover, uploadedCoverUrl } from '../lib/covers.js';
 import {
     mergeItem,
@@ -133,7 +127,6 @@ const adminItems = new Hono<AppEnv>()
             noCover ? isNull(catalogItem.coverUrl) : undefined,
             catalogItemsMatching(searchTerms(q ?? ''))
         );
-        const checks = checkCountsByItem();
 
         const result = await paginateWithTotal(
             page,
@@ -150,11 +143,9 @@ const adminItems = new Hono<AppEnv>()
                         addedBy: addedByUser.username,
                         createdAt: catalogItem.createdAt,
                         verifiedAt: catalogItem.verifiedAt,
-                        suggestions: sql<number>`coalesce(${checks.checkCount}, 0)::int`,
                     })
                     .from(catalogItem)
                     .leftJoin(series, eq(catalogItem.seriesId, series.id))
-                    .leftJoin(checks, eq(checks.itemId, catalogItem.id))
                     .leftJoin(
                         catalogItemIsbn,
                         and(
@@ -352,11 +343,6 @@ const adminItems = new Hono<AppEnv>()
                     updatedAt: new Date(),
                 })
                 .where(eq(catalogItem.id, item.id));
-            await clearAppliedItemChecks(item.id, {
-                title,
-                volume,
-                seriesId: next?.id ?? null,
-            });
             if (next && next.id !== item.seriesId) {
                 await inheritSeriesGenres(item.id, next.id);
             }
@@ -401,9 +387,6 @@ const adminItems = new Hono<AppEnv>()
             const by = verified ? c.get('user').id : null;
             if (!(await setVerified(catalogItem, id, by))) {
                 throw new HTTPException(404, { message: 'Book not found' });
-            }
-            if (verified) {
-                await clearItemChecks([id]);
             }
             return c.body(null, 204);
         }

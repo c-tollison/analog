@@ -168,7 +168,7 @@ export async function suggestSeries(
 
 const SERIES_MATCH_LIMIT = 3;
 const SERIES_MATCH_THRESHOLD = 0.5;
-export const VOLUME_TEXT =
+const VOLUME_TEXT =
     /[\s,:;]*(\b(vol(ume)?|v|book|part|no)\.?|#)\s*\d+(\.\d+)?\b|[\s,:;]+\d+(\.\d+)?\s*$/gi;
 
 /**

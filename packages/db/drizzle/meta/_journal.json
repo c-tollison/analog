@@ -218,6 +218,13 @@
       "when": 1790881029195,
       "tag": "0030_structured_book_data",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798298618791,
+      "tag": "0031_drop_catalog_check",
+      "breakpoints": true
     }
   ]
 }

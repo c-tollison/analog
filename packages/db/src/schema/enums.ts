@@ -1,7 +1,5 @@
 import {
     Audience,
-    CheckRule,
-    CheckTrigger,
     CollectionRole,
     EditionFormat,
     ExternalSource,
@@ -44,8 +42,3 @@ export const editionFormat = appSchema.enum(
 );
 export const personRole = appSchema.enum('person_role', values(PersonRole));
 export const userRole = appSchema.enum('user_role', values(UserRole));
-export const checkRule = appSchema.enum('check_rule', values(CheckRule));
-export const checkTrigger = appSchema.enum(
-    'check_trigger',
-    values(CheckTrigger)
-);
