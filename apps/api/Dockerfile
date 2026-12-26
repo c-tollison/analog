@@ -2,7 +2,7 @@ FROM node:24-slim AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 
-RUN npm install -g pnpm@12.3.4
+RUN npm install -g pnpm@12.30.1
 WORKDIR /repo
 
 # ---- build ---------------------------------------------------------------

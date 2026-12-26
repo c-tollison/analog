@@ -23,14 +23,14 @@
     },
     "devDependencies": {
         "@types/node": "catalog:",
-        "@types/pg": "^8.20.0",
-        "drizzle-kit": "^0.31.10",
+        "@types/pg": "^8.23.1",
+        "drizzle-kit": "^0.31.11",
         "tsx": "catalog:",
         "typescript": "catalog:"
     },
     "dependencies": {
         "@analog/types": "workspace:*",
-        "drizzle-orm": "^0.45.2",
-        "pg": "^8.23.0"
+        "drizzle-orm": "^0.45.4",
+        "pg": "^8.23.1"
     }
 }

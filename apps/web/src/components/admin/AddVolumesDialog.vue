@@ -215,8 +215,7 @@ async function onAdd() {
                         >
                             {{ problem.title }}
                         </RouterLink>
-                        <template v-else>{{ problem.title }}</template
-                        >:
+                        <template v-else>{{ problem.title }}</template>:
                         {{ problem.message }}
                     </p>
                 </AlertDescription>
