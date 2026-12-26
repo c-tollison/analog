@@ -14,3 +14,6 @@ catalog:
     tsx: ^4.23.16
     concurrently: ^10.1.0
     better-auth: ^1.7.31
+overrides:
+    # drizzle-kit's old loader pins an esbuild with a known security problem.
+    "@esbuild-kit/core-utils>esbuild": ^0.25.12

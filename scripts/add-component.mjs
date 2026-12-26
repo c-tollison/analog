@@ -5,6 +5,10 @@ const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const webDir = fileURLToPath(new URL('../apps/web', import.meta.url));
 const args = process.argv.slice(2);
 
+// Downloaded when it runs, so its many dependencies stay out of the lockfile.
+// src/assets/shadcn.css is a copy of this version's tailwind.css.
+const SHADCN = ['dlx', 'shadcn-vue@2.9.0', 'add'];
+
 const run = (command, commandArgs, cwd) => {
     execFileSync(command, commandArgs, { cwd, stdio: 'inherit' });
 };
@@ -18,13 +22,13 @@ if (args.some((arg) => arg === '-o' || arg === '--overwrite')) {
 // Otherwise every "already exists, overwrite?" prompt is answered no.
 function addComponents() {
     if (args.length === 0) {
-        run('pnpm', ['exec', 'shadcn-vue', 'add'], webDir);
+        run('pnpm', SHADCN, webDir);
         return Promise.resolve();
     }
 
     return new Promise((resolve, reject) => {
         const no = spawn('yes', ['n'], { stdio: ['ignore', 'pipe', 'ignore'] });
-        const add = spawn('pnpm', ['exec', 'shadcn-vue', 'add', ...args], {
+        const add = spawn('pnpm', [...SHADCN, ...args], {
             cwd: webDir,
             stdio: ['pipe', 'inherit', 'inherit'],
         });

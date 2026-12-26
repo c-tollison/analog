@@ -63,7 +63,7 @@ pnpm add-component button card dialog
 
 `pnpm add-component <name...>` wraps the shadcn-vue CLI in `scripts/add-component.mjs`. It:
 
-1. Runs `shadcn-vue add` from `apps/web`, so it reads
+1. Downloads the shadcn-vue CLI and runs its `add` from `apps/web`, so it reads
    `apps/web/components.json`. Components land in
    `apps/web/src/components/shadcn-components/`.
 2. Never overwrites an existing component. It answers no to every
