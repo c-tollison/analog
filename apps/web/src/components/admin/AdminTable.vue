@@ -1,6 +1,10 @@
 <script setup lang="ts" generic="TData extends { id: string }">
 import { AddedSort, DEFAULT_PAGE_SIZE } from '@analog/types';
 import AdminPagination from '@/components/admin/AdminPagination.vue';
+import {
+    type AdminColumn,
+    adminTableFeatures,
+} from '@/components/admin/columns';
 import FormError from '@/components/FormError.vue';
 import { Spinner } from '@/components/shadcn-components/spinner';
 import {
@@ -13,13 +17,7 @@ import {
     TableRow,
 } from '@/components/shadcn-components/table';
 
-import {
-    type ColumnDef,
-    FlexRender,
-    getCoreRowModel,
-    type SortingState,
-    useVueTable,
-} from '@tanstack/vue-table';
+import { FlexRender, type SortingState, useTable } from '@tanstack/vue-table';
 import { computed } from 'vue';
 import { type RouteLocationRaw, useRouter } from 'vue-router';
 
@@ -30,7 +28,7 @@ const props = defineProps<{
     isLoading: boolean;
     isFetching: boolean;
     error: Error | null;
-    columns: ColumnDef<TData>[];
+    columns: AdminColumn<TData>[];
     // Null leaves the row unclickable.
     rowTo: (row: TData) => RouteLocationRaw | null;
 }>();
@@ -53,15 +51,15 @@ const sorting = computed<SortingState>({
     },
 });
 
-const table = useVueTable({
+const table = useTable({
+    features: adminTableFeatures,
     get data() {
         return props.result?.items ?? [];
     },
     get columns() {
         return props.columns;
     },
-    getRowId: (row) => row.id,
-    getCoreRowModel: getCoreRowModel(),
+    getRowId: (row: TData) => row.id,
     manualSorting: true,
     enableSortingRemoval: false,
     state: {
@@ -97,8 +95,7 @@ const table = useVueTable({
                             >
                                 <FlexRender
                                     v-if="!header.isPlaceholder"
-                                    :render="header.column.columnDef.header"
-                                    :props="header.getContext()"
+                                    :header="header"
                                 />
                             </TableHead>
                         </TableRow>
@@ -114,14 +111,11 @@ const table = useVueTable({
                                 @click="open(row.original)"
                             >
                                 <TableCell
-                                    v-for="cell in row.getVisibleCells()"
+                                    v-for="cell in row.getAllCells()"
                                     :key="cell.id"
                                     :class="cell.column.columnDef.meta?.class"
                                 >
-                                    <FlexRender
-                                        :render="cell.column.columnDef.cell"
-                                        :props="cell.getContext()"
-                                    />
+                                    <FlexRender :cell="cell" />
                                 </TableCell>
                             </TableRow>
                         </template>

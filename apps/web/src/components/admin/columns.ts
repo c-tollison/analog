@@ -3,16 +3,35 @@ import CoverImage from '@/components/CoverImage.vue';
 import { Badge } from '@/components/shadcn-components/badge';
 import { formatDate } from '@/lib/dates';
 
-import type { ColumnDef, RowData } from '@tanstack/vue-table';
+import {
+    type CellData,
+    type ColumnDef,
+    type RowData,
+    rowSortingFeature,
+    type TableFeatures,
+    tableFeatures,
+} from '@tanstack/vue-table';
 import { h } from 'vue';
 import { type RouteLocationRaw, RouterLink } from 'vue-router';
 
 declare module '@tanstack/vue-table' {
-    interface ColumnMeta<TData extends RowData, TValue> {
+    interface ColumnMeta<
+        in out TFeatures extends TableFeatures,
+        in out TData extends RowData,
+        TValue extends CellData = CellData,
+    > {
         // Classes for the column's header and cells, e.g. to hide it on phones.
         class?: string;
     }
 }
+
+// What the admin tables can do. The API pages and filters the rows.
+export const adminTableFeatures = tableFeatures({ rowSortingFeature });
+
+export type AdminColumn<T extends RowData> = ColumnDef<
+    typeof adminTableFeatures,
+    T
+>;
 
 // Columns both admin tables share.
 
@@ -21,7 +40,7 @@ export const WIDE_ONLY = { class: 'hidden md:table-cell' };
 
 export function coverColumn<
     T extends { coverUrl: string | null },
->(): ColumnDef<T> {
+>(): AdminColumn<T> {
     return {
         id: 'cover',
         header: '',
@@ -46,7 +65,7 @@ export function titleColumn<
 >(
     to: (row: T) => RouteLocationRaw,
     details: (row: T) => string | null
-): ColumnDef<T> {
+): AdminColumn<T> {
     return {
         id: 'title',
         header: 'Title',
@@ -83,7 +102,7 @@ export function titleColumn<
 }
 
 /** When it was added. Its header flips between newest and oldest first. */
-export function addedColumn<T extends { createdAt: string }>(): ColumnDef<T> {
+export function addedColumn<T extends { createdAt: string }>(): AdminColumn<T> {
     return {
         id: 'createdAt',
         accessorFn: (row) => row.createdAt,

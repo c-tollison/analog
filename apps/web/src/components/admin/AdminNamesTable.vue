@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import type { AddedSort } from '@analog/types';
 import AdminTable from '@/components/admin/AdminTable.vue';
-import { WIDE_ONLY } from '@/components/admin/columns';
+import { type AdminColumn, WIDE_ONLY } from '@/components/admin/columns';
 import {
     type AdminNameRow,
     type NameKind,
     useAdminNames,
 } from '@/composables/useAdmin';
 
-import type { ColumnDef } from '@tanstack/vue-table';
 import { h } from 'vue';
 
 // People or publishers by name, with how much uses each.
@@ -30,7 +29,7 @@ function rowTo(row: AdminNameRow) {
     };
 }
 
-const columns: ColumnDef<AdminNameRow>[] = [
+const columns: AdminColumn<AdminNameRow>[] = [
     {
         id: 'name',
         header: 'Name',
