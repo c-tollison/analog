@@ -2,6 +2,7 @@
 import type { AddedSort, VerifiedFilter } from '@analog/types';
 import AdminTable from '@/components/admin/AdminTable.vue';
 import {
+    type AdminColumn,
     addedColumn,
     coverColumn,
     titleColumn,
@@ -20,7 +21,6 @@ import { SERIES_KIND_LABELS } from '@/lib/book-labels';
 import { isPendingFor } from '@/lib/editions';
 
 import { UploadIcon } from '@lucide/vue';
-import type { ColumnDef } from '@tanstack/vue-table';
 import { h } from 'vue';
 
 const props = defineProps<{
@@ -59,7 +59,7 @@ function details(row: AdminItemRow): string {
         .join(' · ');
 }
 
-const columns: ColumnDef<AdminItemRow>[] = [
+const columns: AdminColumn<AdminItemRow>[] = [
     coverColumn(),
     titleColumn(itemTo, details),
     {
@@ -91,7 +91,7 @@ const columns: ColumnDef<AdminItemRow>[] = [
 ];
 
 // Uploads to the main ISBN, which sets the item's cover.
-const uploadColumn: ColumnDef<AdminItemRow> = {
+const uploadColumn: AdminColumn<AdminItemRow> = {
     id: 'upload',
     header: '',
     cell: ({ row }) => {

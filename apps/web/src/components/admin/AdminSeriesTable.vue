@@ -2,6 +2,7 @@
 import type { AddedSort, VerifiedFilter } from '@analog/types';
 import AdminTable from '@/components/admin/AdminTable.vue';
 import {
+    type AdminColumn,
     addedColumn,
     coverColumn,
     titleColumn,
@@ -13,8 +14,6 @@ import {
     useAdminSeriesList,
 } from '@/composables/useAdmin';
 import { SERIES_KIND_LABELS } from '@/lib/book-labels';
-
-import type { ColumnDef } from '@tanstack/vue-table';
 
 const props = defineProps<{ q: string; status: VerifiedFilter }>();
 
@@ -41,7 +40,7 @@ function details(row: AdminSeriesRow): string {
     return `${SERIES_KIND_LABELS[row.kind]} · ${count}`;
 }
 
-const columns: ColumnDef<AdminSeriesRow>[] = [
+const columns: AdminColumn<AdminSeriesRow>[] = [
     coverColumn(),
     titleColumn(seriesTo, details),
     {
