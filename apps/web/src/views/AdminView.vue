@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { AddedSort, VerifiedFilter } from '@analog/types';
-import AdminCheckRunsTable from '@/components/admin/AdminCheckRunsTable.vue';
 import AdminItemsTable from '@/components/admin/AdminItemsTable.vue';
 import AdminNamesTable from '@/components/admin/AdminNamesTable.vue';
 import AdminSeriesTable from '@/components/admin/AdminSeriesTable.vue';
@@ -38,7 +37,6 @@ const Tab = {
     NoCover: 'no-cover',
     People: 'people',
     Publishers: 'publishers',
-    Checks: 'checks',
 } as const;
 
 // Tabs that list names, which have nothing to verify.
@@ -175,9 +173,8 @@ watch(term, (q) => {
                     <TabsTrigger :value="Tab.Publishers">
                         Publishers
                     </TabsTrigger>
-                    <TabsTrigger :value="Tab.Checks">Checks</TabsTrigger>
                 </TabsList>
-                <div v-if="tab !== Tab.Checks" class="flex flex-1 gap-2">
+                <div class="flex flex-1 gap-2">
                     <SearchInput
                         v-model="search"
                         :placeholder="
@@ -240,9 +237,6 @@ watch(term, (q) => {
                     kind="publishers"
                     :q="state.q"
                 />
-            </TabsContent>
-            <TabsContent :value="Tab.Checks">
-                <AdminCheckRunsTable v-model:page="page" v-model:sort="sort" />
             </TabsContent>
             <TabsContent :value="Tab.Series">
                 <AdminSeriesTable

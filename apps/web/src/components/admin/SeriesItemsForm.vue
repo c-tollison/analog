@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { CheckRule } from '@analog/types';
 import ChangeSeriesDialog from '@/components/admin/ChangeSeriesDialog.vue';
-import CheckHint from '@/components/admin/CheckHint.vue';
 import TitleInput from '@/components/admin/TitleInput.vue';
 import CoverImage from '@/components/CoverImage.vue';
 import FormError from '@/components/FormError.vue';
@@ -25,10 +23,7 @@ import {
 } from '@/components/shadcn-components/item';
 import WithTooltip from '@/components/WithTooltip.vue';
 import {
-    type AdminCheck,
     type AdminSeriesItem,
-    useAcceptCheck,
-    useDismissCheck,
     useSetSeriesItems,
 } from '@/composables/useAdmin';
 import { useAppForm } from '@/composables/useAppForm';
@@ -36,22 +31,14 @@ import { SeriesItemsFormSchema } from '@/lib/admin-schemas';
 import { vNoAutofill } from '@/lib/no-autofill';
 import { missingVolumes } from '@/lib/volumes';
 
-import {
-    ArrowRightLeftIcon,
-    ArrowUpRightIcon,
-    CheckIcon,
-    SparklesIcon,
-} from '@lucide/vue';
+import { ArrowRightLeftIcon, ArrowUpRightIcon, CheckIcon } from '@lucide/vue';
 import { computed, ref } from 'vue';
-import type { z } from 'zod';
 
 const props = defineProps<{
     seriesId: string;
     seriesTitle: string;
     volumeCount: number | null;
     items: AdminSeriesItem[];
-    // Suggestions `pnpm catalog:check` left on the items.
-    checks: AdminCheck[];
 }>();
 
 const setItems = useSetSeriesItems();
@@ -66,37 +53,36 @@ function openMove(item: AdminSeriesItem) {
 }
 const saved = ref(false);
 
-const { submit, formError, isSubmitting, fieldProps, values, setFieldValue } =
-    useAppForm({
-        schema: SeriesItemsFormSchema,
-        initialValues: {
-            items: props.items.map((item) => ({
-                id: item.id,
-                title: item.title,
-                volume: item.position ?? '',
-            })),
-        },
-        onSubmit: async ({ items }) => {
-            saved.value = false;
-            const stored = new Map(props.items.map((item) => [item.id, item]));
-            const changed = items.filter((item) => {
-                const before = stored.get(item.id);
-                return (
-                    !before ||
-                    before.title !== item.title ||
-                    before.position !== item.volume
-                );
+const { submit, formError, isSubmitting, fieldProps, values } = useAppForm({
+    schema: SeriesItemsFormSchema,
+    initialValues: {
+        items: props.items.map((item) => ({
+            id: item.id,
+            title: item.title,
+            volume: item.position ?? '',
+        })),
+    },
+    onSubmit: async ({ items }) => {
+        saved.value = false;
+        const stored = new Map(props.items.map((item) => [item.id, item]));
+        const changed = items.filter((item) => {
+            const before = stored.get(item.id);
+            return (
+                !before ||
+                before.title !== item.title ||
+                before.position !== item.volume
+            );
+        });
+        if (changed.length) {
+            await setItems.mutateAsync({
+                seriesId: props.seriesId,
+                items: changed,
             });
-            if (changed.length) {
-                await setItems.mutateAsync({
-                    seriesId: props.seriesId,
-                    items: changed,
-                });
-            }
-            saved.value = true;
-            return undefined;
-        },
-    });
+        }
+        saved.value = true;
+        return undefined;
+    },
+});
 
 // What's typed so far, as numbers. Empty or invalid is null.
 const typed = computed(() =>
@@ -131,102 +117,14 @@ const missing = computed(() => {
     const total = props.volumeCount ?? Math.floor(Math.max(0, ...numbers));
     return total ? missingVolumes(numbers, total) : null;
 });
-
-// Title and volume suggestions fill the form, so they're saved with the
-// rest. Others are accepted or dismissed on their own.
-const FORM_RULES = [CheckRule.TitleStyle, CheckRule.VolumeMismatch];
-
-function checksFor(itemId: string) {
-    return props.checks.filter((check) => check.catalogItemId === itemId);
-}
-
-function isUsed(index: number, check: AdminCheck): boolean {
-    const row = values.items?.[index];
-    if (!row || check.fix === null) return false;
-    return check.rule === CheckRule.TitleStyle
-        ? row.title === check.fix
-        : String(row.volume) === check.fix;
-}
-
-type Row = z.input<typeof SeriesItemsFormSchema>['items'][number];
-
-function withFix(row: Row, check: AdminCheck): Row {
-    if (check.fix === null) return row;
-    return check.rule === CheckRule.TitleStyle
-        ? { ...row, title: check.fix }
-        : { ...row, volume: Number(check.fix) };
-}
-
-function useFix(index: number, check: AdminCheck) {
-    setFieldValue(
-        'items',
-        (values.items ?? []).map((row, i) =>
-            i === index ? withFix(row, check) : row
-        )
-    );
-}
-
-// Every form suggestion not filled in yet, by row.
-const unused = computed(() =>
-    props.items.flatMap((item, index) =>
-        checksFor(item.id)
-            .filter((check) => FORM_RULES.includes(check.rule))
-            .filter((check) => !isUsed(index, check))
-            .map((check) => ({ index, check }))
-    )
-);
-
-function useAll() {
-    const rows = [...(values.items ?? [])];
-    for (const { index, check } of unused.value) {
-        const row = rows[index];
-        if (row) rows[index] = withFix(row, check);
-    }
-    setFieldValue('items', rows);
-}
-
-const accept = useAcceptCheck();
-const dismiss = useDismissCheck();
-const checkBusy = computed(
-    () => accept.isPending.value || dismiss.isPending.value
-);
-
-function pendingFor(check: AdminCheck) {
-    if (accept.isPending.value && accept.variables.value === check.id) {
-        return 'accept';
-    }
-    if (dismiss.isPending.value && dismiss.variables.value === check.id) {
-        return 'dismiss';
-    }
-    return null;
-}
-
-const checkError = computed(
-    () => accept.error.value?.message ?? dismiss.error.value?.message ?? null
-);
 </script>
 
 <template>
     <form class="grid gap-3" novalidate @submit="submit">
-        <FormError :message="formError ?? checkError" />
-        <div
-            v-if="missing || unused.length"
-            class="flex flex-wrap items-center justify-between gap-2"
-        >
-            <p class="text-muted-foreground text-sm">
-                <template v-if="missing">Missing {{ missing }}</template>
-            </p>
-            <Button
-                v-if="unused.length"
-                type="button"
-                variant="outline"
-                size="sm"
-                @click="useAll"
-            >
-                <SparklesIcon />
-                Use all suggestions ({{ unused.length }})
-            </Button>
-        </div>
+        <FormError :message="formError" />
+        <p v-if="missing" class="text-muted-foreground text-sm">
+            Missing {{ missing }}
+        </p>
         <Empty v-if="!items.length">
             <EmptyDescription>Nothing in this series.</EmptyDescription>
         </Empty>
@@ -333,18 +231,6 @@ const checkError = computed(
                             </Badge>
                         </div>
                     </div>
-                    <CheckHint
-                        v-for="check in checksFor(item.id)"
-                        :key="check.id"
-                        :check="check"
-                        :disabled="checkBusy"
-                        :pending="pendingFor(check)"
-                        :fillable="FORM_RULES.includes(check.rule)"
-                        :used="isUsed(index, check)"
-                        @use="useFix(index, check)"
-                        @accept="accept.mutate(check.id)"
-                        @dismiss="dismiss.mutate(check.id)"
-                    />
                 </ItemContent>
             </Item>
         </ItemGroup>

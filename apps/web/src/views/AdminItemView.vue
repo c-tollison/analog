@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import AdminItemForm from '@/components/admin/AdminItemForm.vue';
-import CheckList from '@/components/admin/CheckList.vue';
 import IsbnEditor from '@/components/admin/IsbnEditor.vue';
 import ItemDetailsForm from '@/components/admin/ItemDetailsForm.vue';
 import MergeItemDialog from '@/components/admin/MergeItemDialog.vue';
@@ -19,7 +18,6 @@ import {
     useAdminItem,
     useApproveIsbn,
     useDeleteAdminItem,
-    useItemChecks,
     useRemoveIsbn,
     useSetItemVerified,
     useSplitIsbn,
@@ -41,7 +39,6 @@ const props = defineProps<{ id: string }>();
 const router = useRouter();
 
 const { data: item, error: loadError } = useAdminItem(() => props.id);
-const { data: checks } = useItemChecks(() => props.id);
 usePageTitle(() => item.value?.title);
 
 const setVerified = useSetItemVerified();
@@ -182,13 +179,11 @@ function onDelete() {
                 />
 
                 <div class="grid min-w-0 content-start gap-4">
-                    <!-- Rebuilt when an accepted suggestion changes it. -->
+                    <!-- Rebuilt when its saved details change. -->
                     <AdminItemForm
                         :key="`${item.id}:${item.title}:${item.position}:${item.seriesId}`"
                         :item="item"
                     />
-
-                    <CheckList v-if="checks" :checks="checks" />
 
                     <div class="grid gap-2">
                         <div class="flex flex-wrap gap-2">

@@ -9,7 +9,7 @@ import {
     schema,
     sql,
 } from '@analog/db';
-import { CheckTrigger, type SeriesChoiceSchema } from '@analog/types';
+import type { SeriesChoiceSchema } from '@analog/types';
 
 import { inheritSeriesGenres } from './book-values.js';
 import {
@@ -27,7 +27,6 @@ import {
     seriesForItem,
     type Transaction,
 } from './books.js';
-import { checkInBackground } from './check-runs.js';
 import { db } from './init.js';
 import { refreshItemStats } from './progress.js';
 import { HTTPException } from 'hono/http-exception';
@@ -308,10 +307,6 @@ export async function upsertBook(
         await inheritSeriesGenres(updated.id, updated.seriesId);
         await refreshSeriesCover(updated.seriesId);
     }
-    checkInBackground(
-        updated.id,
-        picker.admin ? CheckTrigger.Admin : CheckTrigger.Scan
-    );
     return updated;
 }
 
