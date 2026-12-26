@@ -3,6 +3,7 @@
 Analog tracks the physical media you own, so you can check what's on your shelf back home. It covers CDs, DVDs, video games, books, manga and comics. Scan a book's barcode to add it to a collection.
 
 I'm building it to get better at:
+
 - Fullstack TypeScript
 - API design with end-to-end type safety
 - Database management
@@ -105,46 +106,51 @@ one directory:
    Keep the URL it prints.
 2. **Env file.** On the VPS, run `mkdir ~/analog`. Write `~/analog/.env`
    from `.env.example` with these values:
-   - `STAGE=deployed`
-   - `DATABASE_URL` set to the URL from step 1
-   - `BETTER_AUTH_SECRET` set to the output of `openssl rand -base64 32`
-   - `RESEND_API_KEY` set to a Resend sending key for the domain in
-     `[deployed.email].from` in `apps/api/config/config.toml`
-   - `GOOGLE_BOOKS_API_KEY` set to a Google Cloud API key restricted to the
-     Books API
-   - `TYPESAFE_API_KEY` set to a TypeSafe API key, for checking books with Jev
-   - `IMAGE_TAG` left empty
+    - `STAGE=deployed`
+    - `DATABASE_URL` set to the URL from step 1
+    - `BETTER_AUTH_SECRET` set to the output of `openssl rand -base64 32`
+    - `RESEND_API_KEY` set to a Resend sending key for the domain in
+      `[deployed.email].from` in `apps/api/config/config.toml`
+    - `GOOGLE_BOOKS_API_KEY` set to a Google Cloud API key restricted to the
+      Books API
+    - `TYPESAFE_API_KEY` set to a TypeSafe API key, for checking books with Jev
+    - `IMAGE_TAG` left empty
 
-   Then run `chmod 600 ~/analog/.env`.
+    Then run `chmod 600 ~/analog/.env`.
 3. **Compose file.** Copy `docker-compose.yml` from this repo to `~/analog/`.
    Copy it again whenever it changes. The workflow doesn't deliver it.
 4. **Deploy key.** On your laptop:
-   ```bash
-   ssh-keygen -t ed25519 -f ~/.ssh/analog-deploy -C github-actions-analog -N ""
-   cat ~/.ssh/analog-deploy.pub
-   ssh-keyscan -p <port> -H <host>
-   ```
-   On the VPS, append one line to `~/.ssh/authorized_keys`. Use the public
-   key that `cat` printed and the absolute path of your `vps-infra` checkout:
-   ```
-   restrict,command="/home/<user>/vps-infra/scripts/deploy.sh analog" ssh-ed25519 AAAA... github-actions-analog
-   ```
-   Test it from your laptop. The VPS should refuse the first command and
-   deploy the tag you name in the second:
-   ```bash
-   ssh -i ~/.ssh/analog-deploy -o IdentitiesOnly=yes -p <port> <user>@<host> 'docker ps'
-   ssh -i ~/.ssh/analog-deploy -o IdentitiesOnly=yes -p <port> <user>@<host> sha-<short sha>
-   ```
+
+    ```bash
+    ssh-keygen -t ed25519 -f ~/.ssh/analog-deploy -C github-actions-analog -N ""
+    cat ~/.ssh/analog-deploy.pub
+    ssh-keyscan -p <port> -H <host>
+    ```
+
+    On the VPS, append one line to `~/.ssh/authorized_keys`. Use the public
+    key that `cat` printed and the absolute path of your `vps-infra` checkout:
+
+    ```
+    restrict,command="/home/<user>/vps-infra/scripts/deploy.sh analog" ssh-ed25519 AAAA... github-actions-analog
+    ```
+
+    Test it from your laptop. The VPS should refuse the first command and
+    deploy the tag you name in the second:
+
+    ```bash
+    ssh -i ~/.ssh/analog-deploy -o IdentitiesOnly=yes -p <port> <user>@<host> 'docker ps'
+    ssh -i ~/.ssh/analog-deploy -o IdentitiesOnly=yes -p <port> <user>@<host> sha-<short sha>
+    ```
 5. **Secrets.** In the repo, open Settings, then Secrets and variables, then
    Actions, and add:
 
-   | Secret            | Value                                                          |
-   | ----------------- | -------------------------------------------------------------- |
-   | `VPS_HOST`        | host or IP                                                     |
-   | `VPS_PORT`        | ssh port                                                       |
-   | `VPS_USER`        | ssh user in the `docker` group                                 |
-   | `VPS_SSH_KEY`     | contents of `~/.ssh/analog-deploy`, including BEGIN/END lines  |
-   | `VPS_KNOWN_HOSTS` | full output of the `ssh-keyscan` command                       |
+    | Secret            | Value                                                         |
+    | ----------------- | ------------------------------------------------------------- |
+    | `VPS_HOST`        | host or IP                                                    |
+    | `VPS_PORT`        | ssh port                                                      |
+    | `VPS_USER`        | ssh user in the `docker` group                                |
+    | `VPS_SSH_KEY`     | contents of `~/.ssh/analog-deploy`, including BEGIN/END lines |
+    | `VPS_KNOWN_HOSTS` | full output of the `ssh-keyscan` command                      |
 
 6. **First deploy.** Push to `main` and watch the run under Actions. The
    deploy job ends with `docker compose ps`. The api and web services should
