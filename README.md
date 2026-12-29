@@ -98,6 +98,7 @@ one directory:
 ~/analog/
   docker-compose.yml   # copied by hand, from this repo
   .env                 # written once by hand, never leaves the box
+  deploy.log           # output of the last deploy, written by deploy.sh
 ```
 
 ### One-time setup
@@ -153,26 +154,32 @@ one directory:
 
 6. **First deploy.** Push to `main` and watch the run under Actions. The
    deploy job ends with `docker compose ps`. The api and web services should
-   be healthy, and migrate should have exited with code 0. Then run
-   `curl https://analog.coji-dev.com/api/health`.
+   be healthy. Then run `curl https://analog.coji-dev.com/api/health`.
 
-When the deploy job fails, the cause is usually a wrong secret. Fix it and
+If the first deploy fails, the cause is usually a wrong secret. Fix it and
 click "Re-run failed jobs". You don't need a new push.
 
 ### Day to day
 
-- **Deploy.** Push to `main`.
+- **Deploy.** Push to `main`. New containers start next to the old ones and
+  take over once they're healthy, so the site stays up.
+- **Failed deploy.** If migrations fail or a container never gets healthy, the
+  deploy fails and the old version keeps running. The reason is in
+  `~/analog/deploy.log` on the VPS.
 - **Logs.** On the VPS, run `cd ~/analog && docker compose logs -f api`.
 - **Roll back.** On the VPS, set `IMAGE_TAG` in `~/analog/.env` to an older
   `sha-<commit>` and run `docker compose up -d`. Deploys delete old images,
-  so compose pulls that tag from GHCR first. The next push to `main` deploys
-  the latest image again, so revert or fix the bad commit on `main` too.
+  so compose pulls that tag from GHCR first. This takes the site down for a
+  few seconds. The next push to `main` deploys the latest image again, so
+  revert or fix the bad commit on `main` too.
   Migrations don't roll back: the old code runs against the new schema.
 - **Compose changes.** Copy the new `docker-compose.yml` to the VPS by hand
   and run `docker compose up -d`.
 - **Migrations.** On every deploy, the `migrate` service applies any new SQL
-  migrations from `packages/db/drizzle` before the API starts. With no new
-  migrations it does nothing.
+  migrations from `packages/db/drizzle` before the new API starts. With no new
+  migrations it does nothing. The old API keeps running on the new schema for
+  about 30 seconds, so to drop or rename a column, first deploy code that
+  doesn't use it.
 - **Refresh books.** To look up books again when Google Books or Open Library
   didn't answer last time, run `cd ~/analog && docker compose run --rm
   --no-deps api node dist/scripts/refresh-books.js`. Only the missing source
