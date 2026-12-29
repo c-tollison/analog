@@ -5,11 +5,18 @@
 #
 # IMAGE_TAG comes from .env; vps-infra's deploy.sh writes it on every deploy.
 # To roll back, set it to an older `sha-<commit>` and `docker compose up -d`.
+#
+# Deploys run the old and new containers side by side for a moment. Before the
+# old one stops, `docker rollout` creates /tmp/drain in it. That fails its
+# healthcheck, so Traefik stops sending it requests. The sleep must be longer
+# than interval x retries.
 
 name: analog
 
 services:
+    # Only runs when asked for. deploy.sh runs it before starting a new api.
     migrate:
+        profiles: [migrate]
         image: ghcr.io/c-tollison/analog-api:${IMAGE_TAG:?set IMAGE_TAG in .env}
         command: node node_modules/@analog/db/dist/scripts/migrate.js
         env_file: .env
@@ -24,9 +31,6 @@ services:
         image: ghcr.io/c-tollison/analog-api:${IMAGE_TAG:?set IMAGE_TAG in .env}
         restart: unless-stopped
         env_file: .env
-        depends_on:
-            migrate:
-                condition: service_completed_successfully
         networks: [vps, db]
         security_opt:
             - no-new-privileges:true
@@ -39,13 +43,15 @@ services:
                     "CMD",
                     "node",
                     "-e",
-                    "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+                    "if(fs.existsSync('/tmp/drain'))process.exit(1);fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
                 ]
-            interval: 30s
+            interval: 5s
             timeout: 5s
             retries: 3
             start_period: 10s
+            start_interval: 1s
         labels:
+            - "docker-rollout.pre-stop-hook=touch /tmp/drain && sleep 20"
             - "traefik.enable=true"
             - "traefik.http.routers.analog-api.rule=Host(`analog.coji-dev.com`) && PathPrefix(`/api`)"
             - "traefik.http.routers.analog-api.entrypoints=websecure"
@@ -63,16 +69,28 @@ services:
         tmpfs: [/tmp]
         mem_limit: 64m
         healthcheck:
-            test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/"]
-            interval: 30s
+            test:
+                [
+                    "CMD-SHELL",
+                    "test ! -f /tmp/drain && wget -qO /dev/null http://127.0.0.1:8080/",
+                ]
+            interval: 5s
             timeout: 5s
             retries: 3
+            start_period: 10s
+            start_interval: 1s
         labels:
+            - "docker-rollout.pre-stop-hook=touch /tmp/drain && sleep 20"
             - "traefik.enable=true"
             - "traefik.http.routers.analog-web.rule=Host(`analog.coji-dev.com`)"
             - "traefik.http.routers.analog-web.entrypoints=websecure"
             - "traefik.http.routers.analog-web.tls.certresolver=letsencrypt"
             - "traefik.http.services.analog-web.loadbalancer.server.port=8080"
+            # Keeps a visitor on one version mid-deploy, so a new page never
+            # asks the old container for files it doesn't have.
+            - "traefik.http.services.analog-web.loadbalancer.sticky.cookie.name=analog_web"
+            - "traefik.http.services.analog-web.loadbalancer.sticky.cookie.secure=true"
+            - "traefik.http.services.analog-web.loadbalancer.sticky.cookie.httponly=true"
 
 networks:
     vps:
