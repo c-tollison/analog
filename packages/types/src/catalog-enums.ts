@@ -89,11 +89,8 @@ export const PERSON_ROLE_LABELS: Record<PersonRole, string> = {
     [PersonRole.CoverArtist]: 'Cover artist',
 };
 
-// Who made the work, credited once on the item.
-export const ITEM_ROLES = [PersonRole.Author, PersonRole.Illustrator] as const;
-
-// Who worked on one edition, like a translation's translator.
-export const EDITION_ROLES = [
+// Everyone but authors and illustrators, who have their own fields.
+export const OTHER_ROLES = [
     PersonRole.Translator,
     PersonRole.Editor,
     PersonRole.Narrator,

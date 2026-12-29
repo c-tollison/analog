@@ -1,5 +1,4 @@
 import { catalogItem } from './catalog-item.js';
-import { catalogItemIsbnPerson } from './catalog-item-isbn-person.js';
 import { editionFormat } from './enums.js';
 import { appSchema, createdAt } from './primitives.js';
 import { publisher } from './publisher.js';
@@ -57,12 +56,11 @@ export const catalogItemIsbn = appSchema.table(
 
 export const catalogItemIsbnRelations = relations(
     catalogItemIsbn,
-    ({ one, many }) => ({
+    ({ one }) => ({
         catalogItem: one(catalogItem, {
             fields: [catalogItemIsbn.catalogItemId],
             references: [catalogItem.id],
         }),
-        people: many(catalogItemIsbnPerson),
         publisher: one(publisher, {
             fields: [catalogItemIsbn.publisherId],
             references: [publisher.id],

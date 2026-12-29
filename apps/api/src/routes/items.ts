@@ -14,7 +14,7 @@ import {
     EditionFormat,
     normalizeIsbn,
     PageQuerySchema,
-    type PersonRole,
+    PersonRole,
 } from '@analog/types';
 
 import type { AppEnv } from '../lib/app-env.js';
@@ -38,7 +38,7 @@ import { z } from 'zod';
 const {
     catalogItem,
     catalogItemIsbn,
-    catalogItemIsbnPerson,
+    catalogItemPerson,
     person,
     progress,
     publisher,
@@ -98,13 +98,11 @@ const items = new Hono<AppEnv>()
                     seriesTitle: series.title,
                     volumeCount: series.volumeCount,
                     author: sql<string | null>`(
-                        select ${person.name} from ${catalogItemIsbnPerson}
-                        join ${person} on ${person.id} = ${catalogItemIsbnPerson.personId}
-                        join ${catalogItemIsbn} on ${catalogItemIsbn.isbn} = ${catalogItemIsbnPerson.isbn}
-                        where ${catalogItemIsbn.catalogItemId} = ${catalogItem.id}
-                        order by ${catalogItemIsbn.main} desc,
-                            ${catalogItemIsbnPerson.role},
-                            ${catalogItemIsbnPerson.position}
+                        select ${person.name} from ${catalogItemPerson}
+                        join ${person} on ${person.id} = ${catalogItemPerson.personId}
+                        where ${catalogItemPerson.catalogItemId} = ${catalogItem.id}
+                            and ${catalogItemPerson.role} = ${PersonRole.Author}
+                        order by ${catalogItemPerson.position}
                         limit 1
                     )`,
                     saveCount: catalogItem.saveCount,
@@ -149,76 +147,45 @@ const items = new Hono<AppEnv>()
         const { item, shelves } = await requireItem(id, me);
         const owned = shelves.map((shelf) => shelf.isbn);
 
-        const [main, [mine], [reviews], editionFormats, credits] =
-            await Promise.all([
-                db().query.catalogItemIsbn.findFirst({
-                    where: and(
+        const [main, [mine], [reviews], editionFormats] = await Promise.all([
+            db().query.catalogItemIsbn.findFirst({
+                where: and(
+                    eq(catalogItemIsbn.catalogItemId, id),
+                    eq(catalogItemIsbn.main, true)
+                ),
+                with: { publisher: { columns: { name: true } } },
+            }),
+            db()
+                .select({
+                    status: progress.status,
+                    rating: progress.rating,
+                    review: progress.review,
+                    completedAt: progress.completedAt,
+                })
+                .from(progress)
+                .where(
+                    and(eq(progress.userId, me), eq(progress.catalogItemId, id))
+                ),
+            db()
+                .select({ count: sql<number>`count(*)::int` })
+                .from(progress)
+                .where(othersReviewed(id, me)),
+            // How many editions people can see in each format.
+            db()
+                .select({
+                    format: catalogItemIsbn.format,
+                    count: sql<number>`count(*)::int`,
+                })
+                .from(catalogItemIsbn)
+                .where(
+                    and(
                         eq(catalogItemIsbn.catalogItemId, id),
-                        eq(catalogItemIsbn.main, true)
-                    ),
-                    with: { publisher: { columns: { name: true } } },
-                }),
-                db()
-                    .select({
-                        status: progress.status,
-                        rating: progress.rating,
-                        review: progress.review,
-                        completedAt: progress.completedAt,
-                    })
-                    .from(progress)
-                    .where(
-                        and(
-                            eq(progress.userId, me),
-                            eq(progress.catalogItemId, id)
-                        )
-                    ),
-                db()
-                    .select({ count: sql<number>`count(*)::int` })
-                    .from(progress)
-                    .where(othersReviewed(id, me)),
-                // How many editions people can see in each format.
-                db()
-                    .select({
-                        format: catalogItemIsbn.format,
-                        count: sql<number>`count(*)::int`,
-                    })
-                    .from(catalogItemIsbn)
-                    .where(
-                        and(
-                            eq(catalogItemIsbn.catalogItemId, id),
-                            visibleEditions(owned)
-                        )
+                        visibleEditions(owned)
                     )
-                    .groupBy(catalogItemIsbn.format)
-                    .orderBy(desc(sql`count(*)`)),
-                // Credits on editions people can see, like a translator, main
-                // first.
-                db()
-                    .select({
-                        role: catalogItemIsbnPerson.role,
-                        name: person.name,
-                    })
-                    .from(catalogItemIsbnPerson)
-                    .innerJoin(
-                        catalogItemIsbn,
-                        eq(catalogItemIsbn.isbn, catalogItemIsbnPerson.isbn)
-                    )
-                    .innerJoin(
-                        person,
-                        eq(person.id, catalogItemIsbnPerson.personId)
-                    )
-                    .where(
-                        and(
-                            eq(catalogItemIsbn.catalogItemId, id),
-                            visibleEditions(owned)
-                        )
-                    )
-                    .orderBy(
-                        desc(catalogItemIsbn.main),
-                        asc(catalogItemIsbn.createdAt),
-                        asc(catalogItemIsbnPerson.position)
-                    ),
-            ]);
+                )
+                .groupBy(catalogItemIsbn.format)
+                .orderBy(desc(sql`count(*)`)),
+        ]);
 
         return c.json({
             id: item.id,
@@ -230,15 +197,7 @@ const items = new Hono<AppEnv>()
             seriesTitle: item.series?.title ?? null,
             volumeCount: item.series?.volumeCount ?? null,
             ...bookDetails(item, main ?? null),
-            // The work's own credits, then each visible edition's.
-            credits: creditList([
-                ...item.people,
-                ...credits.map(({ role, name }, position) => ({
-                    role,
-                    position: 10_000 + position,
-                    person: { name },
-                })),
-            ]),
+            credits: creditList(item.people),
             saveCount: item.saveCount,
             ratingAverage: item.ratingAverage,
             ratingCount: item.ratingCount,
@@ -292,17 +251,6 @@ const items = new Hono<AppEnv>()
                         releaseYear: catalogItemIsbn.releaseYear,
                         releaseDate: catalogItemIsbn.releaseDate,
                         pageCount: catalogItemIsbn.pageCount,
-                        credits: sql<
-                            { role: PersonRole; name: string }[]
-                        >`coalesce((
-                            select json_agg(json_build_object(
-                                'role', ${catalogItemIsbnPerson.role},
-                                'name', ${person.name}
-                            ) order by ${catalogItemIsbnPerson.position})
-                            from ${catalogItemIsbnPerson}
-                            join ${person} on ${person.id} = ${catalogItemIsbnPerson.personId}
-                            where ${catalogItemIsbnPerson.isbn} = ${catalogItemIsbn.isbn}
-                        ), '[]')`,
                         main: catalogItemIsbn.main,
                         pending: catalogItemIsbn.pending,
                         owned,

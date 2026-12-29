@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { AUDIENCE_GROUPS, AUDIENCE_LABELS, Audience } from '@analog/types';
+import {
+    AUDIENCE_GROUPS,
+    AUDIENCE_LABELS,
+    Audience,
+    OTHER_ROLES,
+    type PersonRole,
+} from '@analog/types';
+import CreditsPicker from '@/components/admin/CreditsPicker.vue';
 import GenrePicker from '@/components/admin/GenrePicker.vue';
 import PeoplePicker from '@/components/admin/PeoplePicker.vue';
 import FormError from '@/components/FormError.vue';
@@ -36,6 +43,13 @@ const props = defineProps<{ item: AdminItem }>();
 
 const NOT_SET = 'none';
 
+function isOtherCredit(credit: {
+    name: string;
+    role: PersonRole;
+}): credit is { name: string; role: (typeof OTHER_ROLES)[number] } {
+    return OTHER_ROLES.some((role) => role === credit.role);
+}
+
 const update = useUpdateItemDetails();
 const saved = ref(false);
 
@@ -47,14 +61,16 @@ const { submit, formError, isSubmitting, fieldProps } = useAppForm({
         audience: props.item.audience ?? NOT_SET,
         authors: props.item.authors,
         illustrators: props.item.illustrators,
+        credits: props.item.credits,
         description: props.item.description ?? '',
         firstPublishedYear: props.item.firstPublishedYear ?? '',
     },
-    onSubmit: async ({ kind, audience, ...values }) => {
+    onSubmit: async ({ kind, audience, credits, ...values }) => {
         saved.value = false;
         await update.mutateAsync({
             itemId: props.item.id,
             ...values,
+            credits: credits.filter(isOtherCredit),
             // A series sets the kind of its items.
             kind: props.item.seriesId ? undefined : kind,
             audience:
@@ -151,6 +167,23 @@ const { submit, formError, isSubmitting, fieldProps } = useAppForm({
                 </FormItem>
             </FormField>
         </div>
+
+        <FormField
+            v-slot="{ componentField }"
+            v-bind="fieldProps"
+            name="credits"
+        >
+            <FormItem>
+                <FormLabel>Other credits</FormLabel>
+                <FormControl>
+                    <CreditsPicker
+                        v-bind="componentField"
+                        :roles="OTHER_ROLES"
+                    />
+                </FormControl>
+                <FormMessage />
+            </FormItem>
+        </FormField>
 
         <div class="grid gap-4 sm:grid-cols-[1fr_12rem]">
             <FormField

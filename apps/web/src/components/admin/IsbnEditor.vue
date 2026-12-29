@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import {
     EDITION_FORMAT_LABELS,
-    EDITION_ROLES,
     EditionFormat,
     languageName,
-    type PersonRole,
 } from '@analog/types';
-import CreditsPicker from '@/components/admin/CreditsPicker.vue';
 import CoverImage from '@/components/CoverImage.vue';
 import FormError from '@/components/FormError.vue';
 import {
@@ -41,7 +38,7 @@ import { vNoAutofill } from '@/lib/no-autofill';
 
 import { computed, nextTick } from 'vue';
 
-// One ISBN's facts and credits, edited in place. Text saves when a box is
+// One ISBN's facts, edited in place. Text saves when a box is
 // left, and picks save right away.
 const props = defineProps<{
     itemId: string;
@@ -70,7 +67,6 @@ function savedValues() {
         pageCount: edition.pageCount ?? '',
         language: edition.language ?? NOT_SET,
         goodreadsId: edition.goodreadsId ?? '',
-        credits: edition.credits,
     };
 }
 
@@ -83,19 +79,12 @@ function asText(values: Record<string, unknown>): string {
     );
 }
 
-function isEditionCredit(credit: {
-    name: string;
-    role: PersonRole;
-}): credit is { name: string; role: (typeof EDITION_ROLES)[number] } {
-    return EDITION_ROLES.some((role) => role === credit.role);
-}
-
 const update = useUpdateIsbn();
 
 const { submit, formError, isSubmitting, fieldProps, values } = useAppForm({
     schema: EditionFormSchema,
     initialValues: savedValues(),
-    onSubmit: async ({ format, language, releaseDate, credits, ...rest }) => {
+    onSubmit: async ({ format, language, releaseDate, ...rest }) => {
         await update.mutateAsync({
             itemId: props.itemId,
             isbn: props.edition.isbn,
@@ -106,7 +95,6 @@ const { submit, formError, isSubmitting, fieldProps, values } = useAppForm({
                 ) ?? null,
             language: language === NOT_SET ? null : language,
             releaseDate: releaseDate || null,
-            credits: credits.filter(isEditionCredit),
             goodreadsId: rest.goodreadsId || null,
         });
         return undefined;
@@ -328,23 +316,6 @@ async function savePick() {
                             v-no-autofill
                             v-bind="componentField"
                             @blur="saveIfChanged"
-                        />
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-            </FormField>
-            <FormField
-                v-slot="{ componentField }"
-                v-bind="fieldProps"
-                name="credits"
-            >
-                <FormItem class="sm:col-span-4">
-                    <FormLabel>Credits for this edition</FormLabel>
-                    <FormControl>
-                        <CreditsPicker
-                            v-bind="componentField"
-                            :roles="EDITION_ROLES"
-                            @update:model-value="savePick"
                         />
                     </FormControl>
                     <FormMessage />

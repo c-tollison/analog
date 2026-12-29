@@ -3,7 +3,6 @@ import {
     EDITION_FORMAT_LABELS,
     isbn10From13,
     languageName,
-    PERSON_ROLE_LABELS,
 } from '@analog/types';
 import CoverImage from '@/components/CoverImage.vue';
 import { Badge } from '@/components/shadcn-components/badge';
@@ -37,14 +36,9 @@ const released = computed(() => {
         : (releaseYear?.toString() ?? null);
 });
 
-// The facts that are known, in reading order. Credits come last.
+// The facts that are known, in reading order.
 const facts = computed(() => {
     const { edition } = props;
-    const credits = new Map<string, string[]>();
-    for (const { role, name } of edition.credits) {
-        const label = PERSON_ROLE_LABELS[role];
-        credits.set(label, [...(credits.get(label) ?? []), name]);
-    }
     return [
         {
             label: 'Publisher',
@@ -57,10 +51,6 @@ const facts = computed(() => {
         { label: 'Pages', value: edition.pageCount?.toString() },
         { label: 'ISBN-13', value: edition.isbn },
         { label: 'ISBN-10', value: isbn10From13(edition.isbn) },
-        ...[...credits].map(([label, names]) => ({
-            label,
-            value: names.join(', '),
-        })),
     ].filter((fact): fact is { label: string; value: string } => !!fact.value);
 });
 </script>

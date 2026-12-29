@@ -14,6 +14,7 @@ import {
     AdminItemListQuerySchema,
     IsbnSchema,
     MergeItemSchema,
+    OTHER_ROLES,
     PersonRole,
     SetVerifiedSchema,
     UpdateCatalogItemSchema,
@@ -36,8 +37,7 @@ import {
     creditNames,
     findOrCreatePublisher,
     inheritSeriesGenres,
-    itemCredits,
-    setEditionPeople,
+    lookupCredits,
     setItemGenres,
     setItemPeople,
     withPeople,
@@ -69,10 +69,8 @@ const {
     catalogItemIsbn,
     catalogItemIsbnCover,
     catalogItemGenre,
-    catalogItemIsbnPerson,
     catalogItemPerson,
     collectionItem,
-    person,
     publisher,
     series,
 } = schema;
@@ -194,7 +192,7 @@ const adminItems = new Hono<AppEnv>()
     })
     .get('/:id', schemaValidator('param', IdParamSchema), async (c) => {
         const { id } = c.req.valid('param');
-        const [[row], collectionCount, isbns, people, itemPeople, genres] =
+        const [[row], collectionCount, isbns, people, genres] =
             await Promise.all([
                 db()
                     .select({
@@ -261,23 +259,6 @@ const adminItems = new Hono<AppEnv>()
                         asc(catalogItemIsbn.createdAt),
                         asc(catalogItemIsbn.isbn)
                     ),
-                db()
-                    .select({
-                        isbn: catalogItemIsbnPerson.isbn,
-                        role: catalogItemIsbnPerson.role,
-                        position: catalogItemIsbnPerson.position,
-                        name: person.name,
-                    })
-                    .from(catalogItemIsbnPerson)
-                    .innerJoin(
-                        catalogItemIsbn,
-                        eq(catalogItemIsbn.isbn, catalogItemIsbnPerson.isbn)
-                    )
-                    .innerJoin(
-                        person,
-                        eq(person.id, catalogItemIsbnPerson.personId)
-                    )
-                    .where(eq(catalogItemIsbn.catalogItemId, id)),
                 db().query.catalogItemPerson.findMany({
                     where: eq(catalogItemPerson.catalogItemId, id),
                     ...withPeople.people,
@@ -295,21 +276,15 @@ const adminItems = new Hono<AppEnv>()
         return c.json({
             ...item,
             genres: genres.map(({ genreSlug }) => genreSlug),
-            authors: creditNames(itemPeople, PersonRole.Author),
-            illustrators: creditNames(itemPeople, PersonRole.Illustrator),
+            authors: creditNames(people, PersonRole.Author),
+            illustrators: creditNames(people, PersonRole.Illustrator),
+            credits: creditList(
+                people.filter(({ role }) =>
+                    OTHER_ROLES.some((other) => other === role)
+                )
+            ),
             collectionCount,
-            isbns: isbns.map((edition) => ({
-                ...edition,
-                credits: creditList(
-                    people
-                        .filter((credit) => credit.isbn === edition.isbn)
-                        .map(({ role, position, name }) => ({
-                            role,
-                            position,
-                            person: { name },
-                        }))
-                ),
-            })),
+            isbns,
             links: bookLinks(row, main?.goodreadsId ?? null),
         });
     })
@@ -356,7 +331,7 @@ const adminItems = new Hono<AppEnv>()
         schemaValidator('json', UpdateItemDetailsSchema),
         async (c) => {
             const item = await requireItem(c.req.valid('param').id);
-            const { kind, authors, illustrators, genres, ...details } =
+            const { kind, authors, illustrators, credits, genres, ...details } =
                 c.req.valid('json');
             await db().transaction(async (tx) => {
                 await tx
@@ -369,7 +344,14 @@ const adminItems = new Hono<AppEnv>()
                     .where(eq(catalogItem.id, item.id));
                 await setItemPeople(
                     item.id,
-                    itemCredits({ authors, illustrators }),
+                    [
+                        ...lookupCredits({
+                            authors,
+                            illustrators,
+                            translators: [],
+                        }),
+                        ...credits,
+                    ],
                     tx
                 );
                 await setItemGenres(item.id, genres, tx);
@@ -429,11 +411,8 @@ const adminItems = new Hono<AppEnv>()
         schemaValidator('json', UpdateIsbnSchema),
         async (c) => {
             const { id, isbn } = c.req.valid('param');
-            const {
-                publisher: publisherName,
-                credits,
-                ...edition
-            } = c.req.valid('json');
+            const { publisher: publisherName, ...edition } =
+                c.req.valid('json');
             const [updated] = await db()
                 .update(catalogItemIsbn)
                 .set({
@@ -454,7 +433,6 @@ const adminItems = new Hono<AppEnv>()
             if (!updated) {
                 throw new HTTPException(404, { message: 'ISBN not found' });
             }
-            await setEditionPeople(isbn, credits);
             return c.body(null, 204);
         }
     )

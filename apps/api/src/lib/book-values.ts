@@ -1,4 +1,13 @@
-import { arrayContains, asc, eq, inArray, or, schema, sql } from '@analog/db';
+import {
+    and,
+    arrayContains,
+    asc,
+    eq,
+    inArray,
+    or,
+    schema,
+    sql,
+} from '@analog/db';
 import { Audience, EditionFormat, PersonRole } from '@analog/types';
 
 import { db } from './init.js';
@@ -404,17 +413,23 @@ async function creditRows(credits: Credit[], executor: CreditExecutor) {
     return rows;
 }
 
-/** Replaces who made the work, like its authors and illustrators. */
+/** Replaces a book's credits. With `roles`, other roles are left alone. */
 export async function setItemPeople(
     catalogItemId: string,
     credits: Credit[],
-    executor: CreditExecutor = db()
+    executor: CreditExecutor = db(),
+    roles: PersonRole[] = Object.values(PersonRole)
 ): Promise<void> {
     const { catalogItemPerson } = schema;
     const rows = await creditRows(credits, executor);
     await executor
         .delete(catalogItemPerson)
-        .where(eq(catalogItemPerson.catalogItemId, catalogItemId));
+        .where(
+            and(
+                eq(catalogItemPerson.catalogItemId, catalogItemId),
+                inArray(catalogItemPerson.role, roles)
+            )
+        );
     if (rows.length) {
         await executor
             .insert(catalogItemPerson)
@@ -423,29 +438,18 @@ export async function setItemPeople(
     }
 }
 
-/** Replaces who worked on one edition, like its translator. */
-export async function setEditionPeople(
-    isbn: string,
-    credits: Credit[],
-    executor: CreditExecutor = db()
-): Promise<void> {
-    const { catalogItemIsbnPerson } = schema;
-    const rows = await creditRows(credits, executor);
-    await executor
-        .delete(catalogItemIsbnPerson)
-        .where(eq(catalogItemIsbnPerson.isbn, isbn));
-    if (rows.length) {
-        await executor
-            .insert(catalogItemIsbnPerson)
-            .values(rows.map((row) => ({ ...row, isbn })))
-            .onConflictDoNothing();
-    }
-}
+/** The roles book sources know about. */
+export const LOOKUP_ROLES = [
+    PersonRole.Author,
+    PersonRole.Illustrator,
+    PersonRole.Translator,
+];
 
-/** A looked-up book's authors and illustrators, for its item. */
-export function itemCredits(book: {
+/** A looked-up book's authors, illustrators and translators. */
+export function lookupCredits(book: {
     authors: string[];
     illustrators: string[];
+    translators: string[];
 }): Credit[] {
     return [
         ...book.authors.map((name) => ({ name, role: PersonRole.Author })),
@@ -453,15 +457,11 @@ export function itemCredits(book: {
             name,
             role: PersonRole.Illustrator,
         })),
+        ...book.translators.map((name) => ({
+            name,
+            role: PersonRole.Translator,
+        })),
     ];
-}
-
-/** A looked-up book's translators, for its ISBN. */
-export function editionCredits(book: { translators: string[] }): Credit[] {
-    return book.translators.map((name) => ({
-        name,
-        role: PersonRole.Translator,
-    }));
 }
 
 export type PersonLink = {

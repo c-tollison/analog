@@ -25,7 +25,7 @@ export {
     or,
     sql,
 } from 'drizzle-orm';
-export { alias, unionAll } from 'drizzle-orm/pg-core';
+export { alias } from 'drizzle-orm/pg-core';
 export { schema };
 
 export type Database = ReturnType<typeof createDb>;

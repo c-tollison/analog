@@ -3,7 +3,6 @@ export * from './catalog-item.js';
 export * from './catalog-item-genre.js';
 export * from './catalog-item-isbn.js';
 export * from './catalog-item-isbn-cover.js';
-export * from './catalog-item-isbn-person.js';
 export * from './catalog-item-person.js';
 export * from './collection.js';
 export * from './collection-invite.js';

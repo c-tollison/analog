@@ -5,8 +5,8 @@ import { appSchema } from './primitives.js';
 import { relations } from 'drizzle-orm';
 import { index, integer, primaryKey, uuid } from 'drizzle-orm/pg-core';
 
-// Who made the work, like its author and illustrator, in credit order.
-// Credits for one edition, like a translator, are on its ISBN.
+// Who worked on a book, like its author, illustrator and translator, in
+// credit order.
 export const catalogItemPerson = appSchema.table(
     'catalog_item_person',
     {
