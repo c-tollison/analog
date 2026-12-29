@@ -1,4 +1,4 @@
-import { asc, desc, eq, ilike, or, schema, sql, unionAll } from '@analog/db';
+import { asc, desc, eq, ilike, or, schema, sql } from '@analog/db';
 import {
     MergeNameSchema,
     NameListQuerySchema,
@@ -16,35 +16,7 @@ import { schemaValidator } from '../lib/validator.js';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 
-const {
-    catalogItem,
-    catalogItemIsbn,
-    catalogItemIsbnPerson,
-    catalogItemPerson,
-    person,
-} = schema;
-
-// Every book each person is credited on, for the work or one edition.
-function credits() {
-    return unionAll(
-        db()
-            .select({
-                personId: catalogItemPerson.personId,
-                catalogItemId: catalogItemPerson.catalogItemId,
-            })
-            .from(catalogItemPerson),
-        db()
-            .select({
-                personId: catalogItemIsbnPerson.personId,
-                catalogItemId: catalogItemIsbn.catalogItemId,
-            })
-            .from(catalogItemIsbnPerson)
-            .innerJoin(
-                catalogItemIsbn,
-                eq(catalogItemIsbn.isbn, catalogItemIsbnPerson.isbn)
-            )
-    ).as('credits');
-}
+const { catalogItem, catalogItemPerson, person } = schema;
 
 // Matches the name or any other spelling.
 function nameMatching(q: string) {
@@ -65,21 +37,20 @@ async function requirePerson(id: string) {
     return found;
 }
 
-// Authors and illustrators: picking who made a book, and fixing names.
+// People credited on books: picking who made one, and fixing names.
 const adminPeople = new Hono<AppEnv>()
     .get('/', schemaValidator('query', NameListQuerySchema), async (c) => {
         const { q, ...page } = c.req.valid('query');
         const where = q ? nameMatching(q) : undefined;
-        const credited = credits();
         const uses = db()
             .select({
-                personId: credited.personId,
-                count: sql<number>`count(distinct ${credited.catalogItemId})::int`.as(
+                personId: catalogItemPerson.personId,
+                count: sql<number>`count(distinct ${catalogItemPerson.catalogItemId})::int`.as(
                     'count'
                 ),
             })
-            .from(credited)
-            .groupBy(credited.personId)
+            .from(catalogItemPerson)
+            .groupBy(catalogItemPerson.personId)
             .as('uses');
         return c.json(
             await paginateWithTotal(
@@ -126,51 +97,25 @@ const adminPeople = new Hono<AppEnv>()
     )
     .get('/:id', schemaValidator('param', IdParamSchema), async (c) => {
         const found = await requirePerson(c.req.valid('param').id);
-        const [workCredits, editionCredits] = await Promise.all([
-            db()
-                .select({
-                    id: catalogItem.id,
-                    title: catalogItem.title,
-                    role: catalogItemPerson.role,
-                })
-                .from(catalogItemPerson)
-                .innerJoin(
-                    catalogItem,
-                    eq(catalogItem.id, catalogItemPerson.catalogItemId)
-                )
-                .where(eq(catalogItemPerson.personId, found.id)),
-            // One row per book and role, with the editions that credit them.
-            db()
-                .select({
-                    id: catalogItem.id,
-                    title: catalogItem.title,
-                    role: catalogItemIsbnPerson.role,
-                    isbns: sql<string>`string_agg(${catalogItemIsbn.isbn}, ', ' order by ${catalogItemIsbn.isbn})`,
-                })
-                .from(catalogItemIsbnPerson)
-                .innerJoin(
-                    catalogItemIsbn,
-                    eq(catalogItemIsbn.isbn, catalogItemIsbnPerson.isbn)
-                )
-                .innerJoin(
-                    catalogItem,
-                    eq(catalogItem.id, catalogItemIsbn.catalogItemId)
-                )
-                .where(eq(catalogItemIsbnPerson.personId, found.id))
-                .groupBy(catalogItem.id, catalogItemIsbnPerson.role),
-        ]);
-        const uses = [
-            ...workCredits.map(({ id, title, role }) => ({
+        const credits = await db()
+            .select({
+                id: catalogItem.id,
+                title: catalogItem.title,
+                role: catalogItemPerson.role,
+            })
+            .from(catalogItemPerson)
+            .innerJoin(
+                catalogItem,
+                eq(catalogItem.id, catalogItemPerson.catalogItemId)
+            )
+            .where(eq(catalogItemPerson.personId, found.id));
+        const uses = credits
+            .map(({ id, title, role }) => ({
                 id,
                 title,
                 detail: PERSON_ROLE_LABELS[role],
-            })),
-            ...editionCredits.map(({ id, title, role, isbns }) => ({
-                id,
-                title,
-                detail: `${PERSON_ROLE_LABELS[role]} · ${isbns}`,
-            })),
-        ].sort((a, b) => a.title.localeCompare(b.title));
+            }))
+            .sort((a, b) => a.title.localeCompare(b.title));
         return c.json({
             id: found.id,
             name: found.name,
@@ -207,8 +152,7 @@ const adminPeople = new Hono<AppEnv>()
                 });
             }
             await db().transaction(async (tx) => {
-                // A book or edition crediting both in the same role keeps one
-                // credit.
+                // A book crediting both in the same role keeps one credit.
                 await tx.execute(sql`
                     delete from ${catalogItemPerson} a
                     using ${catalogItemPerson} b
@@ -221,18 +165,6 @@ const adminPeople = new Hono<AppEnv>()
                     .update(catalogItemPerson)
                     .set({ personId: into.id })
                     .where(eq(catalogItemPerson.personId, from.id));
-                await tx.execute(sql`
-                    delete from ${catalogItemIsbnPerson} a
-                    using ${catalogItemIsbnPerson} b
-                    where a.person_id = ${from.id}
-                        and b.person_id = ${into.id}
-                        and a.isbn = b.isbn
-                        and a.role = b.role
-                `);
-                await tx
-                    .update(catalogItemIsbnPerson)
-                    .set({ personId: into.id })
-                    .where(eq(catalogItemIsbnPerson.personId, from.id));
                 await tx
                     .update(person)
                     .set({ ...mergedValues(into, from), updatedAt: new Date() })

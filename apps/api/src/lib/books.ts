@@ -9,11 +9,10 @@ import {
 
 import {
     creditNames,
-    editionCredits,
     findOrCreatePublisher,
-    itemCredits,
+    LOOKUP_ROLES,
+    lookupCredits,
     type PersonLink,
-    setEditionPeople,
     setItemGenres,
     setItemPeople,
     toAudience,
@@ -42,7 +41,7 @@ type Edition = Omit<
     typeof schema.catalogItemIsbn.$inferSelect,
     'catalogItemId' | 'createdAt'
 > & { publisher: { name: string } | null };
-// An item or edition with its credits, loaded `withPeople`.
+// An item with its credits, loaded `withPeople`.
 type Credited = { people: PersonLink[] };
 // An item with its genres, loaded `withGenres`.
 type Genred = { genres: { genreSlug: string; genre: { name: string } }[] };
@@ -83,7 +82,7 @@ export function toBookLookup(
     item: CatalogItem & Credited & Genred,
     series: Series | null,
     isbn: string,
-    edition: (Edition & Credited) | null
+    edition: Edition | null
 ): BookLookup {
     return {
         isbn,
@@ -91,7 +90,7 @@ export function toBookLookup(
         subtitle: item.subtitle,
         authors: creditNames(item.people, PersonRole.Author),
         illustrators: creditNames(item.people, PersonRole.Illustrator),
-        translators: creditNames(edition?.people ?? [], PersonRole.Translator),
+        translators: creditNames(item.people, PersonRole.Translator),
         publishers: edition?.publisher ? [edition.publisher.name] : [],
         publishDate: edition?.releaseDate ?? null,
         firstPublishYear: item.firstPublishedYear,
@@ -122,7 +121,6 @@ export async function findBookByIsbn(isbn: string) {
                 with: { series: true, ...withPeople, ...withGenres },
             },
             publisher: { columns: { name: true } },
-            ...withPeople,
         },
     });
     if (!found) {
@@ -597,9 +595,8 @@ async function saveBook(itemId: string, lookup: Lookup) {
         .update(catalogItemIsbn)
         .set(await isbnValues(book))
         .where(eq(catalogItemIsbn.isbn, book.isbn));
-    await setItemPeople(itemId, itemCredits(book));
+    await setItemPeople(itemId, lookupCredits(book), db(), LOOKUP_ROLES);
     await setItemGenres(itemId, await toGenres(book.genres));
-    await setEditionPeople(book.isbn, editionCredits(book));
     const { seriesId, ...saved } = updated;
     if (seriesId) {
         await refreshSeriesCover(seriesId);
@@ -683,7 +680,7 @@ export async function createItemClaimingIsbn(
         await tx.delete(catalogItem).where(eq(catalogItem.id, created.id));
         return null;
     }
-    await setItemPeople(created.id, itemCredits(lookup.book), tx);
+    await setItemPeople(created.id, lookupCredits(lookup.book), tx);
     await setItemGenres(created.id, await toGenres(lookup.book.genres, tx), tx);
     return created.id;
 }
@@ -712,9 +709,6 @@ async function insertBook(
                 // Another scan of the same ISBN got here first.
                 .onConflictDoNothing()
                 .returning({ isbn: catalogItemIsbn.isbn });
-            if (owned) {
-                await setEditionPeople(isbn, editionCredits(lookup.book), tx);
-            }
             return !!owned;
         })
     );
@@ -739,6 +733,7 @@ export async function savedEditionLookup(isbn: string): Promise<Lookup | null> {
             subtitle: null,
             authors: [],
             illustrators: [],
+            translators: [],
             description: null,
             firstPublishYear: null,
             genres: [],
@@ -804,7 +799,7 @@ export async function refreshBook(itemId: string, onlyMissing = false) {
             ...withGenres,
             isbns: {
                 where: (row, { eq }) => eq(row.main, true),
-                with: { publisher: { columns: { name: true } }, ...withPeople },
+                with: { publisher: { columns: { name: true } } },
             },
         },
     });

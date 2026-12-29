@@ -1,10 +1,9 @@
-import { catalogItemIsbnPerson } from './catalog-item-isbn-person.js';
 import { catalogItemPerson } from './catalog-item-person.js';
 import { appSchema, id, timestamps } from './primitives.js';
 import { relations, sql } from 'drizzle-orm';
 import { index, text } from 'drizzle-orm/pg-core';
 
-// An author or illustrator. Lookups find a person by name or any alias, so
+// Someone who worked on a book. Lookups find a person by name or any alias, so
 // fixing a spelling once fixes it for later books too.
 export const person = appSchema.table(
     'person',
@@ -22,5 +21,4 @@ export const person = appSchema.table(
 
 export const personRelations = relations(person, ({ many }) => ({
     catalogItems: many(catalogItemPerson),
-    editions: many(catalogItemIsbnPerson),
 }));

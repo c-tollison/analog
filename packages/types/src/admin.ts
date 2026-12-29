@@ -7,8 +7,8 @@ import {
 } from './catalog.js';
 import {
     Audience,
-    EDITION_ROLES,
     EditionFormat,
+    OTHER_ROLES,
     SeriesKind,
 } from './catalog-enums.js';
 import { PageQuerySchema } from './pagination.js';
@@ -90,15 +90,6 @@ export const UpdateIsbnSchema = z.object({
         .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/)
         .nullable(),
     goodreadsId: z.string().regex(/^\d+$/).nullable(),
-    // In credit order. Each name finds its person by name or alias.
-    credits: z
-        .array(
-            z.object({
-                name: z.string().trim().min(1).max(CATALOG_TITLE_MAX_LENGTH),
-                role: z.enum(EDITION_ROLES),
-            })
-        )
-        .max(100),
 });
 
 /** A book's details that don't belong to one ISBN. */
@@ -116,6 +107,15 @@ export const UpdateItemDetailsSchema = z.object({
     // Names in credit order. Each finds its person by name or alias.
     authors: DetailListSchema,
     illustrators: DetailListSchema,
+    // Everyone else, like translators.
+    credits: z
+        .array(
+            z.object({
+                name: z.string().trim().min(1).max(CATALOG_TITLE_MAX_LENGTH),
+                role: z.enum(OTHER_ROLES),
+            })
+        )
+        .max(100),
 });
 
 export const UpdateCatalogItemSchema = z.object({

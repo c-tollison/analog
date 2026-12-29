@@ -58,7 +58,6 @@ export const EditionFormSchema = z.object({
         .string()
         .trim()
         .regex(/^\d*$/, 'Use the number from the Goodreads link'),
-    credits: z.array(z.object({ name: z.string(), role: z.enum(PersonRole) })),
 });
 
 export const ItemDetailsFormSchema = z.object({
@@ -69,6 +68,7 @@ export const ItemDetailsFormSchema = z.object({
     // Names in credit order.
     authors: z.array(z.string()),
     illustrators: z.array(z.string()),
+    credits: z.array(z.object({ name: z.string(), role: z.enum(PersonRole) })),
     description: z.string(),
     firstPublishedYear: WholeNumberField,
 });

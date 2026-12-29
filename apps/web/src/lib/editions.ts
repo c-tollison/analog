@@ -1,6 +1,5 @@
 import { EDITION_FORMAT_LABELS, languageName } from '@analog/types';
 import type { ItemEdition } from '@/composables/useItems';
-import { creditLines } from '@/lib/credits';
 import { formatDate } from '@/lib/dates';
 
 export type EditionRow = Pick<
@@ -16,7 +15,6 @@ export type EditionRow = Pick<
     | 'releaseYear'
     | 'releaseDate'
     | 'pageCount'
-    | 'credits'
 >;
 
 // The full date when it's known, or just the year.
@@ -57,11 +55,4 @@ type IsbnMutation = {
 /** Whether a mutation is busy with this ISBN, to spin only its row's button. */
 export function isPendingFor(mutation: IsbnMutation, isbn: string): boolean {
     return mutation.isPending.value && mutation.variables.value?.isbn === isbn;
-}
-
-/** Who worked on this edition, like "Translated by A · Narrated by B". */
-export function editionCredits(edition: EditionRow): string {
-    return creditLines(edition.credits)
-        .map((line) => line.text)
-        .join(' · ');
 }

@@ -225,6 +225,13 @@
       "when": 1798298618791,
       "tag": "0031_drop_catalog_check",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798557173285,
+      "tag": "0032_move_edition_credits",
+      "breakpoints": true
     }
   ]
 }
