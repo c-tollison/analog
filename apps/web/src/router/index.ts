@@ -1,6 +1,7 @@
 import { hasRole, UserRole } from '@analog/types';
 import { trackRestores, trackVisits } from '@/lib/navigation';
 import { whenScrollable } from '@/lib/scroll';
+import { reloadOnMissingFiles } from '@/lib/stale-build';
 import { useSessionStore } from '@/stores/session';
 
 import {
@@ -236,6 +237,7 @@ export const router = createRouter({
 
 trackVisits(router);
 trackRestores(router);
+reloadOnMissingFiles(router);
 
 router.beforeEach(async (to) => {
     if (!to.meta.requiresAuth && !to.meta.guestOnly) {
