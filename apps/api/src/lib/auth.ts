@@ -17,7 +17,7 @@ import { createEmailSender } from './email.js';
 import type { Logger } from './logger.js';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api';
 import {
     type EmailOTPOptions,
     emailOTP,
@@ -101,7 +101,22 @@ export function CreateAuthInstance(
         },
         logger: {
             level: config.stage === Stage.Local ? 'debug' : 'warn',
-            log: (level, message, ...args) => logger[level]({ args }, message),
+            // Better Auth logs things like a wrong password as errors. The ones
+            // that need fixing go through onAPIError or come with an Error.
+            log: (level, message, ...args) => {
+                const err = args.find((arg) => arg instanceof Error);
+                logger[level === 'error' && !err ? 'warn' : level](
+                    { err, args },
+                    message
+                );
+            },
+        },
+        onAPIError: {
+            onError: (error) => {
+                if (!isAPIError(error) || error.statusCode >= 500) {
+                    logger.error({ err: error }, 'Auth error');
+                }
+            },
         },
         session: {
             expiresIn: SESSION_EXPIRES_IN,

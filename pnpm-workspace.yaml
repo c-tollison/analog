@@ -5,6 +5,7 @@ minimumReleaseAge: 4320
 allowBuilds:
     esbuild: true
     vue-demi: true
+    core-js: false
 catalog:
     typescript: 6.0.3
     vite: ^8.4.5

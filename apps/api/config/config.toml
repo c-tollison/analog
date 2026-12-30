@@ -14,6 +14,11 @@ ssl = false
 [local.email]
 from = 'Analog <noreply@analog.coji-dev.com>'
 
+[local.posthog]
+enabled = false
+host = 'https://us.i.posthog.com'
+token = 'phc_sQfgM7VpyBsUbrjsZERWoAyDtU3U9cUQyLqQf6pmZHZn'
+
 [deployed]
 appUrl = 'https://analog.coji-dev.com'
 
@@ -29,3 +34,9 @@ ssl = false
 
 [deployed.email]
 from = 'Analog <noreply@analog.coji-dev.com>'
+
+# The token is public. It ships in the web app too.
+[deployed.posthog]
+enabled = true
+host = 'https://us.i.posthog.com'
+token = 'phc_sQfgM7VpyBsUbrjsZERWoAyDtU3U9cUQyLqQf6pmZHZn'

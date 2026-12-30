@@ -11,6 +11,7 @@ import {
 } from '@/components/shadcn-components/dropdown-menu';
 import UserAvatar from '@/components/users/UserAvatar.vue';
 import { signOut } from '@/lib/auth';
+import { clearErrorReportUser } from '@/lib/posthog';
 import { useSessionStore } from '@/stores/session';
 
 import {
@@ -46,6 +47,7 @@ function toggleTheme() {
 
 async function onSignOut() {
     await signOut();
+    clearErrorReportUser();
     await router.replace({ name: 'sign-in' });
 }
 </script>

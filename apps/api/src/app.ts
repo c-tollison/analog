@@ -2,6 +2,7 @@ import type { Config } from './lib/config.js';
 import { getCorsConfig } from './lib/cors.js';
 import { checkDatabase } from './lib/db.js';
 import { auth, db, logger } from './lib/init.js';
+import { errorContext } from './middleware/error-context.js';
 import { createErrorHandler } from './middleware/error-handler.js';
 import { createRequestLoggerMiddleware } from './middleware/request-logger.js';
 import { requireAuth } from './middleware/require-auth.js';
@@ -35,7 +36,9 @@ export function createApp(config: Config) {
             await checkDatabase(db());
             return c.json({ status: 'ok' });
         } catch (error) {
-            logger().error({ err: error }, 'Health check failed');
+            // Not an error, or it would be reported every few seconds. The
+            // server's own alerts cover it.
+            logger().warn({ err: error }, 'Health check failed');
             return c.json({ error: 'The database is unavailable' }, 503);
         }
     });
@@ -57,6 +60,7 @@ export function createApp(config: Config) {
     );
     app.use('*', secureHeaders());
     app.use('*', requestId());
+    app.use('*', errorContext);
     app.use('*', createRequestLoggerMiddleware(logger()));
 
     app.notFound(() => {

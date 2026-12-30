@@ -12,6 +12,8 @@ concurrency:
 env:
     REGISTRY: ghcr.io
     VITE_API_URL: https://analog.coji-dev.com
+    # Public. It ships in the web app.
+    VITE_POSTHOG_TOKEN: phc_sQfgM7VpyBsUbrjsZERWoAyDtU3U9cUQyLqQf6pmZHZn
 
 jobs:
     check:
@@ -63,7 +65,12 @@ jobs:
                   push: true
                   tags: ${{ steps.meta.outputs.tags }}
                   labels: ${{ steps.meta.outputs.labels }}
-                  build-args: VITE_API_URL=${{ env.VITE_API_URL }}
+                  build-args: |
+                      VITE_API_URL=${{ env.VITE_API_URL }}
+                      VITE_POSTHOG_TOKEN=${{ env.VITE_POSTHOG_TOKEN }}
+                      RELEASE=${{ github.sha }}
+                  secrets: |
+                      posthog_source_map_key=${{ secrets.POSTHOG_SOURCE_MAP_KEY }}
                   cache-from: type=gha,scope=${{ matrix.app }}
                   cache-to: type=gha,mode=max,scope=${{ matrix.app }}
 

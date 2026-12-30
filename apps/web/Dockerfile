@@ -18,7 +18,14 @@ RUN pnpm install --frozen-lockfile --offline
 ARG VITE_API_URL
 RUN test -n "$VITE_API_URL" || { echo "VITE_API_URL build arg is required" >&2; exit 1; }
 ENV VITE_API_URL=$VITE_API_URL
-RUN pnpm --filter @analog/web... build
+ARG VITE_POSTHOG_TOKEN
+ENV VITE_POSTHOG_TOKEN=$VITE_POSTHOG_TOKEN
+ARG RELEASE
+ENV RELEASE=$RELEASE
+# The source maps go to PostHog, never into the image.
+RUN --mount=type=secret,id=posthog_source_map_key,env=POSTHOG_SOURCE_MAP_KEY \
+    pnpm --filter @analog/web... build \
+    && find apps/web/dist -name '*.map' -delete
 
 # ---- runtime -------------------------------------------------------------
 FROM nginxinc/nginx-unprivileged:stable-alpine AS runtime

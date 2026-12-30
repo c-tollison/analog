@@ -21,6 +21,7 @@
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "pinia": "^4.1.1",
+        "posthog-js": "^1.467.13",
         "reka-ui": "^2.12.0",
         "tailwind-merge": "^3.7.3",
         "tw-animate-css": "^1.5.0",
@@ -32,6 +33,7 @@
         "zod": "catalog:"
     },
     "devDependencies": {
+        "@posthog/rollup-plugin": "^2.0.1",
         "@tailwindcss/vite": "^4.3.5",
         "@vitejs/plugin-vue": "^6.1.2",
         "tailwindcss": "^4.3.5",

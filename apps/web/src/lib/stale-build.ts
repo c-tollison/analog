@@ -15,6 +15,8 @@ export function reloadOnMissingFiles(router: Router) {
     router.onError((error, to, from) => {
         if (importErrors.has(error) && from !== START_LOCATION) {
             window.location.assign(to.fullPath);
+        } else {
+            window.reportError(error);
         }
     });
 }

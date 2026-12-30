@@ -144,13 +144,14 @@ one directory:
 5. **Secrets.** In the repo, open Settings, then Secrets and variables, then
    Actions, and add:
 
-    | Secret            | Value                                                         |
-    | ----------------- | ------------------------------------------------------------- |
-    | `VPS_HOST`        | host or IP                                                    |
-    | `VPS_PORT`        | ssh port                                                      |
-    | `VPS_USER`        | ssh user in the `docker` group                                |
-    | `VPS_SSH_KEY`     | contents of `~/.ssh/analog-deploy`, including BEGIN/END lines |
-    | `VPS_KNOWN_HOSTS` | full output of the `ssh-keyscan` command                      |
+    | Secret                   | Value                                                         |
+    | ------------------------ | ------------------------------------------------------------- |
+    | `VPS_HOST`               | host or IP                                                    |
+    | `VPS_PORT`               | ssh port                                                      |
+    | `VPS_USER`               | ssh user in the `docker` group                                |
+    | `VPS_SSH_KEY`            | contents of `~/.ssh/analog-deploy`, including BEGIN/END lines |
+    | `VPS_KNOWN_HOSTS`        | full output of the `ssh-keyscan` command                      |
+    | `POSTHOG_SOURCE_MAP_KEY` | PostHog key with only the `error_tracking:write` scope        |
 
 6. **First deploy.** Push to `main` and watch the run under Actions. The
    deploy job ends with `docker compose ps`. The api and web services should

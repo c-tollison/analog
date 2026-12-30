@@ -21,6 +21,11 @@ const StageConfigSchema = z.object({
     email: z.object({
         from: z.string().min(1),
     }),
+    posthog: z.object({
+        enabled: z.boolean(),
+        host: z.url(),
+        token: z.string().startsWith('phc_'),
+    }),
 });
 
 const EnvSchema = z.object({
