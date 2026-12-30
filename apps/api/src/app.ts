@@ -1,7 +1,6 @@
-import { sql } from '@analog/db';
-
 import type { Config } from './lib/config.js';
 import { getCorsConfig } from './lib/cors.js';
+import { checkDatabase } from './lib/db.js';
 import { auth, db, logger } from './lib/init.js';
 import { createErrorHandler } from './middleware/error-handler.js';
 import { createRequestLoggerMiddleware } from './middleware/request-logger.js';
@@ -33,10 +32,10 @@ export function createApp(config: Config) {
 
     app.get('/api/health', async (c) => {
         try {
-            await db().execute(sql`select 1`);
+            await checkDatabase(db());
             return c.json({ status: 'ok' });
         } catch (error) {
-            logger().error({ error }, 'Health check failed');
+            logger().error({ err: error }, 'Health check failed');
             return c.json({ error: 'The database is unavailable' }, 503);
         }
     });

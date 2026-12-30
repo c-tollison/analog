@@ -3,6 +3,10 @@ import { createDb, type Database } from '@analog/db';
 import type { Config } from './config.js';
 import type { Logger } from './logger.js';
 
+// If the database stops answering, the pool closes the connection after this
+// long, so health checks can't use up every connection.
+const HEALTH_QUERY = { text: 'select 1', query_timeout: 3_000 };
+
 export function createDbClient(config: Config, logger: Logger): Database {
     const { url, maxConnections, ssl } = config.db;
 
@@ -36,4 +40,9 @@ export function createDbClient(config: Config, logger: Logger): Database {
     });
 
     return db;
+}
+
+/** Throws if the database can't answer. */
+export async function checkDatabase(db: Database): Promise<void> {
+    await db.$client.query(HEALTH_QUERY);
 }
