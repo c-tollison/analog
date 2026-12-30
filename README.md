@@ -155,6 +155,7 @@ one directory:
 6. **First deploy.** Push to `main` and watch the run under Actions. The
    deploy job ends with `docker compose ps`. The api and web services should
    be healthy. Then run `curl https://analog.coji-dev.com/api/health`.
+   It returns a 503 if the API can't reach the database.
 
 If the first deploy fails, the cause is usually a wrong secret. Fix it and
 click "Re-run failed jobs". You don't need a new push.

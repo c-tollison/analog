@@ -1,6 +1,8 @@
+import { sql } from '@analog/db';
+
 import type { Config } from './lib/config.js';
 import { getCorsConfig } from './lib/cors.js';
-import { auth, logger } from './lib/init.js';
+import { auth, db, logger } from './lib/init.js';
 import { createErrorHandler } from './middleware/error-handler.js';
 import { createRequestLoggerMiddleware } from './middleware/request-logger.js';
 import { requireAuth } from './middleware/require-auth.js';
@@ -29,7 +31,15 @@ const COVER_UPLOAD_PATH = /^\/api\/admin\/items\/[^/]+\/isbns\/[^/]+\/cover$/;
 export function createApp(config: Config) {
     const app = new Hono();
 
-    app.get('/api/health', (c) => c.json({ status: 'ok' }));
+    app.get('/api/health', async (c) => {
+        try {
+            await db().execute(sql`select 1`);
+            return c.json({ status: 'ok' });
+        } catch (error) {
+            logger().error({ error }, 'Health check failed');
+            return c.json({ error: 'The database is unavailable' }, 503);
+        }
+    });
 
     app.use('*', cors(getCorsConfig(config.cors)));
     const limitBody = bodyLimit({ maxSize: MAX_BODY_BYTES });

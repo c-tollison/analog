@@ -21,11 +21,19 @@ export function createDbClient(config: Config, logger: Logger): Database {
         'Creating database client'
     );
 
-    return createDb({
+    const db = createDb({
         connectionString: url,
         max: maxConnections,
         idleTimeoutMillis: 30_000,
         connectionTimeoutMillis: 5_000,
         ssl: ssl ? { rejectUnauthorized: true } : false,
     });
+
+    // Without this, a dropped idle connection crashes the API. The pool
+    // replaces it on the next query.
+    db.$client.on('error', (error) => {
+        logger.error({ error: error.message }, 'Database connection lost');
+    });
+
+    return db;
 }
