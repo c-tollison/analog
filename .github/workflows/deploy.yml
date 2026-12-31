@@ -63,6 +63,7 @@ jobs:
                   tags: |
                       type=raw,value=latest
                       type=sha
+                      type=raw,value=build-${{ github.run_number }}
             - uses: docker/build-push-action@v7
               with:
                   context: .
@@ -118,6 +119,7 @@ jobs:
                   ALERTS: ${{ secrets.DISCORD_ALERTS_WEBHOOK }}
                   MAINTENANCE: ${{ secrets.DISCORD_MAINTENANCE_WEBHOOK }}
                   COMMIT: ${{ github.event_name == 'schedule' && 'Weekly rebuild' || github.event.head_commit.message || github.sha }}
+                  BUILD: ${{ github.run_number }}
                   RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
               run: |
                   # Merge commits have the PR title on a later line.
@@ -129,6 +131,6 @@ jobs:
                       webhook=$MAINTENANCE
                       message="🟢 **Analog deployed:** $title"
                   fi
-                  jq -n --arg text "$message"$'\n'"[View the run](<$RUN>)" \
+                  jq -n --arg text "$message"$'\n'"[Build $BUILD](<$RUN>)" \
                       '{content: $text, allowed_mentions: {parse: []}}' |
                       curl -fsS -H 'Content-Type: application/json' -d @- "$webhook"

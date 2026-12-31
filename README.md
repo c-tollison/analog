@@ -87,8 +87,8 @@ script.
 
 Every push to `main` runs `.github/workflows/deploy.yml`. The workflow lints
 and builds, then builds both images for amd64. It pushes them to GitHub
-Container Registry tagged `latest` and `sha-<commit>`, then SSHes into the VPS
-with the tag.
+Container Registry tagged `latest`, `sha-<commit>` and `build-<number>`, then
+SSHes into the VPS with the `sha-<commit>` tag.
 
 The workflow's SSH key is bound to a forced command on the VPS. All it can do
 is pass a tag to vps-infra's `deploy.sh`. It can't run other commands, copy
@@ -177,7 +177,9 @@ click "Re-run failed jobs". You don't need a new push.
   `~/analog/deploy.log` on the VPS.
 - **Logs.** On the VPS, run `cd ~/analog && docker compose logs -f api`.
 - **Roll back.** On the VPS, set `IMAGE_TAG` in `~/analog/.env` to an older
-  `sha-<commit>` and run `docker compose up -d`. Deploys delete old images,
+  `build-<number>` and run `docker compose up -d`. The number is in each deploy's
+  Discord message and in the Actions list. Use it instead of `sha-<commit>`, as
+  the Monday rebuild replaces that one. Deploys delete old images,
   so compose pulls that tag from GHCR first. This takes the site down for a
   few seconds. The next push to `main` deploys the latest image again, so
   revert or fix the bad commit on `main` too.
