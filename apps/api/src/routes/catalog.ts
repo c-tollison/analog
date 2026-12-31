@@ -112,7 +112,7 @@ const catalog = new Hono<AppEnv>()
                     review: progress.review,
                     completedAt: progress.completedAt,
                 });
-            await refreshItemStats(id);
+            await refreshItemStats([id]);
             return c.json(saved);
         }
     )
@@ -150,7 +150,7 @@ const catalog = new Hono<AppEnv>()
                     message: 'Mark it finished before reviewing it',
                 });
             }
-            await refreshItemStats(id);
+            await refreshItemStats([id]);
             return c.json(saved);
         }
     )

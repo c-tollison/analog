@@ -23,7 +23,7 @@ import { UpdateProfileSchema } from '@/lib/auth-schemas';
 import { vNoAutofill } from '@/lib/no-autofill';
 import { useSessionStore } from '@/stores/session';
 
-import { ArrowLeftIcon, CameraIcon, CheckIcon } from '@lucide/vue';
+import { ArrowLeftIcon, CameraIcon, CheckIcon, Trash2Icon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 
@@ -44,6 +44,15 @@ const isPublic = computed(
             ? preferences.variables.value?.isPublic
             : undefined) ??
         user.value?.isPublic ??
+        false
+);
+
+const allowRecordings = computed(
+    () =>
+        (preferences.isPending.value
+            ? preferences.variables.value?.allowRecordings
+            : undefined) ??
+        user.value?.allowRecordings ??
         false
 );
 
@@ -177,7 +186,7 @@ const { submit, formError, isSubmitting, fieldProps, resetForm } = useAppForm({
 
         <Separator />
 
-        <div class="grid gap-2">
+        <div class="grid gap-4">
             <FormError :message="preferences.error.value?.message ?? null" />
             <div class="flex items-center justify-between gap-4">
                 <div class="grid gap-1">
@@ -197,6 +206,38 @@ const { submit, formError, isSubmitting, fieldProps, resetForm } = useAppForm({
                     @update:model-value="onPublicChange"
                 />
             </div>
+            <div class="flex items-center justify-between gap-4">
+                <div class="grid gap-1">
+                    <Label for="allow-recordings">Screen recordings</Label>
+                    <p class="text-muted-foreground text-sm">
+                        Shows us how you use Analog, so we can fix what's
+                        confusing. What you type is hidden.
+                        <RouterLink class="underline" :to="{ name: 'privacy' }">
+                            Privacy
+                        </RouterLink>
+                    </p>
+                </div>
+                <Switch
+                    id="allow-recordings"
+                    :model-value="allowRecordings"
+                    :disabled="preferences.isPending.value"
+                    @update:model-value="
+                        (value) =>
+                            preferences.mutate({ allowRecordings: value })
+                    "
+                />
+            </div>
+        </div>
+
+        <Separator />
+
+        <div>
+            <Button variant="destructive" size="sm" as-child>
+                <RouterLink :to="{ name: 'delete-account' }">
+                    <Trash2Icon />
+                    Delete account
+                </RouterLink>
+            </Button>
         </div>
 
         <ConfirmDialog

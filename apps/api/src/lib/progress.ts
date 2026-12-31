@@ -1,4 +1,4 @@
-import { type Column, eq, schema, sql } from '@analog/db';
+import { alias, asc, type Column, eq, inArray, schema, sql } from '@analog/db';
 import { ProgressStatus } from '@analog/types';
 
 import type { Transaction } from './books.js';
@@ -13,43 +13,56 @@ export function whenCompleted<T>(column: Column) {
 }
 
 /**
- * Recounts an item's saves and ratings from everyone's progress. Run it after
- * anything changes an item's progress. It locks the item's row first, so two
- * recounts at once run one after the other, and the last one sees every
- * change.
+ * Recounts the items' saves and ratings from everyone's progress. Run it after
+ * anything changes their progress. It locks the items first, so two recounts
+ * at once run one after the other, and the last one sees every change.
  */
 export async function refreshItemStats(
-    catalogItemId: string,
+    catalogItemIds: string[],
     tx?: Transaction
 ): Promise<void> {
     if (!tx) {
-        await db().transaction((own) => refreshItemStats(catalogItemId, own));
+        await db().transaction((own) => refreshItemStats(catalogItemIds, own));
         return;
     }
     const { catalogItem, progress } = schema;
-    const [locked] = await tx
+    await tx
         .select({ id: catalogItem.id })
         .from(catalogItem)
-        .where(eq(catalogItem.id, catalogItemId))
+        .where(inArray(catalogItem.id, catalogItemIds))
+        .orderBy(asc(catalogItem.id))
         .for('update');
-    if (!locked) {
-        return;
-    }
-    const [stats] = await tx
+
+    const counted = alias(catalogItem, 'counted');
+    // A left join, so an item nobody has saved goes back to zero.
+    const stats = tx
         .select({
-            saveCount: sql<number>`count(${progress.status})::int`,
-            ratingCount: sql<number>`count(${whenCompleted(progress.rating)})::int`,
+            id: counted.id,
+            saveCount: sql<number>`count(${progress.status})::int`.as(
+                'new_save_count'
+            ),
+            ratingCount:
+                sql<number>`count(${whenCompleted(progress.rating)})::int`.as(
+                    'new_rating_count'
+                ),
             ratingAverage: sql<
                 number | null
-            >`avg(${whenCompleted(progress.rating)})::real`,
+            >`avg(${whenCompleted(progress.rating)})::real`.as(
+                'new_rating_average'
+            ),
         })
-        .from(progress)
-        .where(eq(progress.catalogItemId, catalogItemId));
-    if (!stats) {
-        return;
-    }
+        .from(counted)
+        .leftJoin(progress, eq(progress.catalogItemId, counted.id))
+        .where(inArray(counted.id, catalogItemIds))
+        .groupBy(counted.id)
+        .as('stats');
     await tx
         .update(catalogItem)
-        .set(stats)
-        .where(eq(catalogItem.id, catalogItemId));
+        .set({
+            saveCount: sql`${stats.saveCount}`,
+            ratingCount: sql`${stats.ratingCount}`,
+            ratingAverage: sql`${stats.ratingAverage}`,
+        })
+        .from(stats)
+        .where(eq(catalogItem.id, stats.id));
 }

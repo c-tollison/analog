@@ -150,6 +150,12 @@ export const router = createRouter({
                     component: () => import('@/views/ProfileSettingsView.vue'),
                 },
                 {
+                    path: 'profile/delete',
+                    name: 'delete-account',
+                    meta: { title: 'Delete account' },
+                    component: () => import('@/views/DeleteAccountView.vue'),
+                },
+                {
                     path: 'admin',
                     name: 'admin',
                     component: () => import('@/views/AdminView.vue'),
@@ -212,6 +218,12 @@ export const router = createRouter({
             component: () => import('@/views/VerifyEmailView.vue'),
             meta: { title: 'Verify email', guestOnly: true },
             beforeEnter: requireEmailQuery,
+        },
+        {
+            path: '/privacy',
+            name: 'privacy',
+            component: () => import('@/views/PrivacyView.vue'),
+            meta: { title: 'Privacy' },
         },
         {
             path: '/two-factor',

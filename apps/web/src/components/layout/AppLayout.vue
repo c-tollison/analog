@@ -7,6 +7,7 @@ import { useSearchStore } from '@/stores/search';
 
 import AppBottomNav from './AppBottomNav.vue';
 import AppTopNav from './AppTopNav.vue';
+import RecordingPrompt from './RecordingPrompt.vue';
 import { onKeyStroke } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
 
@@ -46,6 +47,7 @@ onKeyStroke('k', (event) => {
             </RouterView>
         </main>
         <AppBottomNav />
+        <RecordingPrompt />
         <SearchDialog />
         <AddByIsbnDialog v-model:open="isAddOpen" />
     </div>

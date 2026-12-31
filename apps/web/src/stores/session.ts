@@ -1,5 +1,5 @@
 import { authClient, type Session } from '@/lib/auth';
-import { setErrorReportUser } from '@/lib/posthog';
+import { setPostHogUser, stopRecording } from '@/lib/posthog';
 import { queryClient } from '@/lib/query';
 
 import { defineStore } from 'pinia';
@@ -20,6 +20,10 @@ function isExpired(session: Session): boolean {
 export const useSessionStore = defineStore('session', () => {
     const cached = shallowRef<Session | undefined>();
     let pending: Promise<Session> | undefined;
+    // Counted so a slow response from before a sign-out, or from an older
+    // refresh, can't bring the old user back.
+    let clears = 0;
+    let refreshes = 0;
 
     const session = computed(() => cached.value ?? null);
 
@@ -29,9 +33,18 @@ export const useSessionStore = defineStore('session', () => {
             return current;
         }
 
-        pending ??= authClient
+        if (pending) {
+            return pending;
+        }
+
+        const clearsBefore = clears;
+        const request: Promise<Session> = authClient
             .getSession()
             .then(async ({ data, error }) => {
+                if (clears !== clearsBefore) {
+                    return load();
+                }
+
                 if (error) {
                     return data;
                 }
@@ -43,14 +56,17 @@ export const useSessionStore = defineStore('session', () => {
                 }
 
                 cached.value = data;
-                setErrorReportUser(data?.user.id);
+                setPostHogUser(data?.user.id, !!data?.user.allowRecordings);
                 return data;
             })
             .finally(() => {
-                pending = undefined;
+                if (pending === request) {
+                    pending = undefined;
+                }
             });
+        pending = request;
 
-        return pending;
+        return request;
     }
 
     /**
@@ -58,17 +74,23 @@ export const useSessionStore = defineStore('session', () => {
      * the API changes the user outside Better Auth.
      */
     async function refresh(): Promise<void> {
+        const clearsBefore = clears;
+        refreshes += 1;
+        const thisRefresh = refreshes;
         const { data } = await authClient.getSession({
             query: { disableCookieCache: true },
         });
-        if (data) {
+        if (data && clears === clearsBefore && thisRefresh === refreshes) {
             cached.value = data;
+            setPostHogUser(data.user.id, !!data.user.allowRecordings);
         }
     }
 
     function clear(): void {
+        clears += 1;
         cached.value = undefined;
         pending = undefined;
+        stopRecording();
         queryClient.clear();
     }
 

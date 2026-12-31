@@ -168,6 +168,12 @@ const { submit, formError, isSubmitting, fieldProps } = useAppForm({
                             Sign in
                         </RouterLink>
                     </p>
+                    <p class="text-muted-foreground text-center text-sm">
+                        See
+                        <RouterLink class="underline" :to="{ name: 'privacy' }">
+                            what we store and who sees it</RouterLink
+                        >.
+                    </p>
                 </form>
             </CardContent>
         </Card>

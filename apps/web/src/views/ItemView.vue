@@ -427,7 +427,10 @@ const back = computed<{ to: RouteLocationRaw; text: string }>(() =>
                         readonly
                         :model-value="item.rating"
                     />
-                    <p v-if="item.review" class="text-sm whitespace-pre-line">
+                    <p
+                        v-if="item.review"
+                        class="ph-mask text-sm whitespace-pre-line"
+                    >
                         {{ item.review }}
                     </p>
                 </section>
@@ -469,7 +472,7 @@ const back = computed<{ to: RouteLocationRaw; text: string }>(() =>
                                     />
                                     <p
                                         v-if="review.review"
-                                        class="text-sm whitespace-pre-line"
+                                        class="ph-mask text-sm whitespace-pre-line"
                                     >
                                         {{ review.review }}
                                     </p>

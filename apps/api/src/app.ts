@@ -6,6 +6,7 @@ import { createErrorHandler } from './middleware/error-handler.js';
 import { countFailedSignIns } from './middleware/failed-sign-ins.js';
 import { createRequestLoggerMiddleware } from './middleware/request-logger.js';
 import { requireAuth } from './middleware/require-auth.js';
+import account from './routes/account.js';
 import admin from './routes/admin.js';
 import catalog from './routes/catalog.js';
 import collections from './routes/collections.js';
@@ -74,6 +75,7 @@ export function createApp(config: Config) {
     api.on(['POST', 'GET'], '/auth/*', (c) => auth().handler(c.req.raw));
     return api
         .use(requireAuth)
+        .route('/account', account)
         .route('/catalog', catalog)
         .route('/items', items)
         .route('/collections', collections)
