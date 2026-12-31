@@ -2,7 +2,8 @@ import { eq, schema } from '@analog/db';
 import { UserRole } from '@analog/types';
 
 import { loadConfig } from '../lib/config.js';
-import { db, init, logger } from '../lib/init.js';
+import { close, db, init, logger, posthog } from '../lib/init.js';
+import { sendAlert } from '../lib/posthog.js';
 import { z } from 'zod';
 
 // Sets a user's role by email. There is no API for this, so nobody can make
@@ -25,17 +26,25 @@ async function main() {
 
     await init(loadConfig());
     try {
-        const [updated] = await db()
-            .update(user)
-            .set({ role })
-            .where(eq(user.email, email))
-            .returning({ email: user.email, role: user.role });
-        if (!updated) {
+        const [found] = await db()
+            .select({ id: user.id, role: user.role })
+            .from(user)
+            .where(eq(user.email, email));
+        if (!found) {
             throw new Error(`No user with email ${email}`);
         }
-        logger().info(updated, 'Role updated');
+        const { id } = found;
+        if (found.role === role) {
+            logger().info({ id, role }, 'They already have that role');
+            return;
+        }
+        await db().update(user).set({ role }).where(eq(user.id, id));
+        logger().info({ id, role }, 'Role updated');
+        if (role === UserRole.Admin) {
+            sendAlert(posthog(), `A user became an admin. User ID: ${id}`);
+        }
     } finally {
-        await db().$client.end();
+        await close();
     }
 }
 
