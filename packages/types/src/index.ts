@@ -7,5 +7,6 @@ export * from './config.js';
 export * from './isbn.js';
 export * from './languages.js';
 export * from './pagination.js';
+export * from './private-data.js';
 export * from './progress.js';
 export * from './social.js';

@@ -4,22 +4,29 @@ import { type Auth, CreateAuthInstance } from './auth.js';
 import type { Config } from './config.js';
 import { createDbClient } from './db.js';
 import { createLogger, type Logger } from './logger.js';
+import { createPostHog } from './posthog.js';
+import type { PostHog } from 'posthog-node';
 
 export interface Container {
     logger: Logger;
     config: Config;
+    posthog: PostHog;
     db: Database;
     auth: Auth;
 }
 
 export async function createContainer(cfg: Config): Promise<Container> {
-    const logger = createLogger(cfg.stage);
+    const posthog = createPostHog(cfg);
+    const logger = createLogger(cfg.stage, (error, logMessage) =>
+        posthog.captureException(error, { properties: { logMessage } })
+    );
     const db = createDbClient(cfg, logger);
     const auth = CreateAuthInstance(cfg, logger, db);
 
     return {
         logger,
         config: cfg,
+        posthog,
         db,
         auth,
     };
@@ -42,6 +49,7 @@ function assertInit<T>(value: T | undefined, name: string): T {
 
 export const logger = (): Logger => assertInit(_container, 'logger').logger;
 export const config = (): Config => assertInit(_container, 'config').config;
+export const posthog = (): PostHog => assertInit(_container, 'posthog').posthog;
 export const db = (): Database => assertInit(_container, 'db').db;
 export const auth = (): Auth => assertInit(_container, 'auth').auth;
 

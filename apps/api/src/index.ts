@@ -1,8 +1,10 @@
 import { createApp } from './app.js';
 import { loadConfig } from './lib/config.js';
-import { db, init, logger } from './lib/init.js';
+import { db, init, logger, posthog } from './lib/init.js';
 import { registerGracefulShutdown } from './lib/shutdown.js';
 import { serve } from '@hono/node-server';
+
+const POSTHOG_SHUTDOWN_MS = 3_000;
 
 async function main() {
     const config = loadConfig();
@@ -20,7 +22,12 @@ async function main() {
         }
     );
 
-    registerGracefulShutdown(server, logger(), () => db().$client.end());
+    registerGracefulShutdown(server, logger(), async () => {
+        await Promise.all([
+            db().$client.end(),
+            posthog().shutdown(POSTHOG_SHUTDOWN_MS),
+        ]);
+    });
 }
 
 main().catch((err) => {

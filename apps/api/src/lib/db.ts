@@ -36,7 +36,7 @@ export function createDbClient(config: Config, logger: Logger): Database {
     // Without this, a dropped idle connection crashes the API. The pool
     // replaces it on the next query.
     db.$client.on('error', (error) => {
-        logger.error({ error: error.message }, 'Database connection lost');
+        logger.error({ err: error }, 'Database connection lost');
     });
 
     return db;

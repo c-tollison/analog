@@ -7,17 +7,19 @@ export function createErrorHandler(logger: Logger): ErrorHandler {
         const requestId = c.get('requestId');
 
         if (err instanceof HTTPException) {
-            logger.warn(
-                { requestId, status: err.status, error: err.message },
-                'HTTP error'
-            );
+            const { status } = err;
+            if (status >= 500) {
+                logger.error({ requestId, status, err }, 'HTTP error');
+            } else {
+                logger.warn(
+                    { requestId, status, error: err.message },
+                    'HTTP error'
+                );
+            }
             return c.json({ error: err.message }, err.status);
         }
 
-        logger.error(
-            { requestId, error: err.message, stack: err.stack },
-            'Unhandled error'
-        );
+        logger.error({ requestId, err }, 'Unhandled error');
         return c.json({ error: 'Internal server error' }, 500);
     };
 }

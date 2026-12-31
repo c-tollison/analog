@@ -25,7 +25,7 @@ export function registerGracefulShutdown(
 
         server.close(async (err) => {
             if (err) {
-                logger.error({ error: err.message }, 'Error closing server');
+                logger.error({ err }, 'Error closing server');
                 process.exit(1);
             }
 
@@ -33,7 +33,7 @@ export function registerGracefulShutdown(
                 await onCleanup();
             } catch (cleanupErr) {
                 logger.error(
-                    { error: getMessage(cleanupErr) },
+                    { err: cleanupErr },
                     'Error during shutdown cleanup'
                 );
                 process.exit(1);
@@ -50,8 +50,4 @@ export function registerGracefulShutdown(
 
     process.once('SIGTERM', shutdown);
     process.once('SIGINT', shutdown);
-}
-
-function getMessage(err: unknown): string {
-    return err instanceof Error ? err.message : String(err);
 }

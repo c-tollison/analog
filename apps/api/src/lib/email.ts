@@ -29,7 +29,7 @@ export function createEmailSender(config: Config, logger: Logger): SendEmail {
             .then(({ error }) => {
                 if (error) {
                     logger.error(
-                        { err: error, subject },
+                        { err: new Error(error.message), subject },
                         'failed to send email'
                     );
                 }
