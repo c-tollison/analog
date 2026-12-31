@@ -1,6 +1,9 @@
 packages:
     - "apps/*"
     - "packages/**/*"
+# 3 days, in minutes. Newer versions are refused, here and in CI. For a security
+# fix that can't wait, add that one version to minimumReleaseAgeExclude, like
+# "hono@5.0.7", and take it out again later.
 minimumReleaseAge: 4320
 allowBuilds:
     esbuild: true
@@ -8,13 +11,16 @@ allowBuilds:
     core-js: false
 catalog:
     typescript: 6.0.3
-    vite: ^8.4.5
-    hono: ^5.0.5
+    vite: ^8.4.6
+    hono: ^5.0.6
     "@types/node": ^26.6.12
     zod: ^4.6.7
     tsx: ^4.23.16
     concurrently: ^10.1.0
-    better-auth: ^1.7.31
+    better-auth: ^1.7.32
 overrides:
+    # Better Auth can use drizzle-kit, but we don't need it to. Without this it
+    # ends up in the API's image, with old tools that have security problems.
+    "better-auth>drizzle-kit": "-"
     # drizzle-kit's old loader pins an esbuild with a known security problem.
     "@esbuild-kit/core-utils>esbuild": ^0.25.12

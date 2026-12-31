@@ -1,0 +1,62 @@
+# Small updates come in one weekly PR per kind. Each major version gets its own.
+version: 2
+updates:
+    - package-ecosystem: npm
+      directory: /
+      schedule:
+          interval: weekly
+          day: monday
+          time: "11:07"
+      cooldown:
+          default-days: 3
+      groups:
+          small-updates:
+              update-types: [minor, patch]
+      ignore:
+          # vue-tsc doesn't work with TypeScript 7 yet.
+          - dependency-name: typescript
+            update-types: ["version-update:semver-major"]
+
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: weekly
+          day: monday
+          time: "11:07"
+      cooldown:
+          default-days: 3
+      groups:
+          small-updates:
+              update-types: [minor, patch]
+
+    - package-ecosystem: docker
+      directories: ["/apps/*"]
+      schedule:
+          interval: weekly
+          day: monday
+          time: "11:07"
+      cooldown:
+          default-days: 3
+      groups:
+          small-updates:
+              update-types: [minor, patch]
+      ignore:
+          # A new Node major also changes .tool-versions and package.json.
+          - dependency-name: node
+            update-types: ["version-update:semver-major"]
+
+    - package-ecosystem: docker-compose
+      directory: /
+      schedule:
+          interval: weekly
+          day: monday
+          time: "11:07"
+      cooldown:
+          default-days: 3
+      groups:
+          small-updates:
+              update-types: [minor, patch]
+      ignore:
+          # Moves together with the one on the server, which needs a dump and restore.
+          - dependency-name: postgres
+            update-types: ["version-update:semver-major"]

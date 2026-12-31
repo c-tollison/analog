@@ -87,8 +87,8 @@ script.
 
 Every push to `main` runs `.github/workflows/deploy.yml`. The workflow lints
 and builds, then builds both images for amd64. It pushes them to GitHub
-Container Registry tagged `latest` and `sha-<commit>`, then SSHes into the VPS
-with the tag.
+Container Registry tagged `latest`, `sha-<commit>` and `build-<number>`, then
+SSHes into the VPS with the `sha-<commit>` tag.
 
 The workflow's SSH key is bound to a forced command on the VPS. All it can do
 is pass a tag to vps-infra's `deploy.sh`. It can't run other commands, copy
@@ -177,7 +177,9 @@ click "Re-run failed jobs". You don't need a new push.
   `~/analog/deploy.log` on the VPS.
 - **Logs.** On the VPS, run `cd ~/analog && docker compose logs -f api`.
 - **Roll back.** On the VPS, set `IMAGE_TAG` in `~/analog/.env` to an older
-  `sha-<commit>` and run `docker compose up -d`. Deploys delete old images,
+  `build-<number>` and run `docker compose up -d`. The number is in each deploy's
+  Discord message and in the Actions list. Use it instead of `sha-<commit>`, as
+  the Monday rebuild replaces that one. Deploys delete old images,
   so compose pulls that tag from GHCR first. This takes the site down for a
   few seconds. The next push to `main` deploys the latest image again, so
   revert or fix the bad commit on `main` too.
@@ -202,7 +204,29 @@ click "Re-run failed jobs". You don't need a new push.
 
 ### Dependencies
 
-Dependabot alerts are on in the repo settings, so GitHub sends an email when
-a dependency has a known vulnerability. Update dependencies by hand. There is
-no `dependabot.yml`. `pnpm-workspace.yaml` sets `minimumReleaseAge`, so pnpm
-won't install a package version until it is 3 days old.
+Every Monday:
+
+1. `deploy.yml` rebuilds and deploys both images, so they get the newest base
+   images even when no code changed.
+2. Dependabot opens its PRs: one per kind for small updates (packages, Actions,
+   base images), and one for each major version. It opens a PR for a security
+   fix as soon as there is one.
+3. The `Dependency report` workflow in `vps-infra` checks the packages and the
+   images on the server, and posts to Discord. It also looks for new critical
+   problems every other day. It runs there because that repo is private, and
+   the report lists open security problems.
+
+Nothing under 3 days old gets in. `minimumReleaseAge` in `pnpm-workspace.yaml`
+makes pnpm refuse it, on your laptop and in CI, and Dependabot waits just as
+long. Its security PRs don't wait, so CI fails on those until the fix is 3 days
+old.
+
+To give the full report to an agent, run this and hand it `report.md`:
+
+```bash
+gh run download -R c-tollison/vps-infra -n report
+```
+
+pnpm's version is set twice in `package.json` and once in each Dockerfile.
+Dependabot doesn't change those. After a bump, run `pnpm self-update <version>`
+on your laptop.

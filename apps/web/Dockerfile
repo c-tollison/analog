@@ -2,7 +2,7 @@ FROM node:24-slim AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 
-RUN npm install -g pnpm@12.30.1
+RUN npm install -g pnpm@12.31.0
 WORKDIR /repo
 
 # ---- build ---------------------------------------------------------------
@@ -31,6 +31,11 @@ RUN --mount=type=secret,id=posthog_source_map_key,env=POSTHOG_SOURCE_MAP_KEY \
     && find apps/web/dist -name '*.map' -delete
 
 # ---- runtime -------------------------------------------------------------
-FROM nginxinc/nginx-unprivileged:stable-alpine AS runtime
+# The official image gets security fixes sooner than nginx-unprivileged. These
+# lines let it run without root, with only /tmp writable.
+FROM nginx:stable-alpine AS runtime
+RUN sed -i -e '/^user /d' -e 's|^pid .*|pid /tmp/nginx.pid;|' /etc/nginx/nginx.conf \
+    && grep -q '^pid /tmp/nginx.pid;$' /etc/nginx/nginx.conf
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html
+USER nginx

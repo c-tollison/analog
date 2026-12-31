@@ -64,7 +64,7 @@ services:
         networks: [vps]
         security_opt:
             - no-new-privileges:true
-        # nginx-unprivileged keeps its pid and temp dirs under /tmp.
+        # Our nginx keeps its pid and temp dirs under /tmp.
         read_only: true
         tmpfs: [/tmp]
         mem_limit: 64m
