@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, ne, schema } from '@analog/db';
+import { and, asc, eq, inArray, ne, schema, sql } from '@analog/db';
 import { CollectionRole, DeleteAccountSchema } from '@analog/types';
 
 import type { AppEnv } from '../lib/app-env.js';
@@ -62,6 +62,12 @@ const account = new Hono<AppEnv>()
         );
 
         await db().transaction(async (tx) => {
+            // One account at a time. Two people with the same books would
+            // otherwise lock them in a different order and block each other.
+            await tx.execute(
+                sql`select pg_advisory_xact_lock(hashtext('delete-account'))`
+            );
+
             // Lock everyone involved, so a new owner can't delete their own
             // account halfway through and leave the shelf with nobody.
             const people = [me];
