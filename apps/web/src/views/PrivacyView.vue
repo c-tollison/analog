@@ -21,8 +21,8 @@ import { ArrowLeftIcon } from '@lucide/vue';
                 Last updated December 31, 2026
             </p>
             <p class="text-sm">
-                Analog has no ads, and we don't sell your data. This page lists
-                what we store and which other companies see it.
+                This page explains what we collect, why, and who we share it
+                with.
             </p>
         </div>
 
@@ -43,8 +43,9 @@ import { ArrowLeftIcon } from '@lucide/vue';
                 </li>
             </ul>
             <p>
-                We use cookies to keep you signed in and the site running. None
-                of them are for ads or tracking.
+                We use this to run Analog, keep accounts safe, fix problems and
+                make it better. We use cookies to keep you signed in and the
+                site running.
             </p>
         </section>
 
@@ -66,14 +67,18 @@ import { ArrowLeftIcon } from '@lucide/vue';
         </section>
 
         <section class="flex flex-col gap-3 text-sm">
-            <h2 class="text-lg font-semibold">Who else gets data</h2>
+            <h2 class="text-lg font-semibold">Who we share it with</h2>
+            <p>
+                These companies help us run Analog. The list may change as
+                Analog does.
+            </p>
             <ul class="flex list-disc flex-col gap-2 pl-5">
                 <li>
                     <strong>PostHog</strong>, in the US, gets error reports and
-                    server logs. They include your user ID, IP address and the
-                    page you were on, but not your name or email. Logs are
-                    deleted after 14 days. It also gets screen recordings if you
-                    say yes to them.
+                    server logs. They can include your user ID, IP address and
+                    the page you were on. We take steps to keep names and emails
+                    out of them. It also gets screen recordings if you say yes
+                    to them.
                 </li>
                 <li>
                     <strong>Resend</strong> sends our emails, so it gets your
@@ -87,9 +92,14 @@ import { ArrowLeftIcon } from '@lucide/vue';
                 </li>
                 <li>
                     <strong>Cloudflare</strong> stores our backups. We encrypt
-                    them first, so it can't read them.
+                    them first.
                 </li>
             </ul>
+            <p>
+                We may also share information if the law requires it, to protect
+                Analog or the people who use it, or if someone else takes over
+                running Analog.
+            </p>
         </section>
 
         <section class="flex flex-col gap-3 text-sm">
@@ -104,14 +114,16 @@ import { ArrowLeftIcon } from '@lucide/vue';
                     click and scroll. It can't see other tabs or apps.
                 </li>
                 <li>
-                    What you type, reviews, recent searches and email addresses
-                    are hidden.
+                    We take steps to hide what you type, reviews, recent
+                    searches and email addresses.
                 </li>
                 <li>
                     Names, photos, books and shelves on the page are not hidden.
                     That includes other people's, if you're looking at them.
                 </li>
-                <li>Recordings are deleted after 30 days.</li>
+                <li>
+                    We keep recordings for a limited time, currently 30 days.
+                </li>
             </ul>
             <p>
                 You can change your answer in Edit profile. Turning recordings
@@ -121,15 +133,30 @@ import { ArrowLeftIcon } from '@lucide/vue';
         </section>
 
         <section class="flex flex-col gap-3 text-sm">
-            <h2 class="text-lg font-semibold">Deleting your data</h2>
+            <h2 class="text-lg font-semibold">Keeping and deleting data</h2>
             <p>
-                Email
-                <a class="underline" :href="`mailto:${CONTACT_EMAIL}`">{{
-                    CONTACT_EMAIL
-                }}</a>
-                to delete your account, get a copy of your data or ask a
-                question. Deleted data stays in our encrypted backups for up to
-                a year.
+                We keep your information for as long as we need it for the
+                reasons on this page.
+            </p>
+            <p>
+                To ask us to delete your account, or if you have a question,
+                email
+                <a
+                    class="underline"
+                    :href="`mailto:${CONTACT_EMAIL}`"
+                    >{{ CONTACT_EMAIL }}</a>. We may keep some information if we
+                need it for security or legal reasons. Book details you added
+                stay on Analog without your name. Copies can stay in our backups
+                until those are deleted, which can take about a year.
+            </p>
+        </section>
+
+        <section class="flex flex-col gap-3 text-sm">
+            <h2 class="text-lg font-semibold">Changes to this page</h2>
+            <p>
+                We'll update this page as Analog changes. For example, we may
+                show ads in the future. If a change affects how we use or share
+                your information in a big way, we'll tell you before it starts.
             </p>
         </section>
     </main>
