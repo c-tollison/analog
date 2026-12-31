@@ -1,12 +1,6 @@
-import { auth } from './init.js';
+import { auth, limits } from './init.js';
 import { isAPIError } from 'better-auth/api';
 import { HTTPException } from 'hono/http-exception';
-
-const MAX_WRONG = 5;
-const WINDOW_MS = 15 * 60_000;
-
-/** When each person's recent wrong passwords were. */
-const wrongTries = new Map<string, number[]>();
 
 /**
  * Checks the signed-in user's password before something that can't be undone.
@@ -17,16 +11,8 @@ export async function confirmPassword(
     password: string,
     headers: Headers
 ): Promise<void> {
-    const cutoff = Date.now() - WINDOW_MS;
-    const recent = (wrongTries.get(userId) ?? []).filter((at) => at > cutoff);
-    if (recent.length >= MAX_WRONG) {
-        throw new HTTPException(429, {
-            message: 'Too many wrong passwords. Try again in 15 minutes.',
-        });
-    }
-
     // Counted before the check, so many tries at once can't get past the limit.
-    wrongTries.set(userId, [...recent, Date.now()]);
+    await limits().check('wrongPasswords', userId);
     try {
         await auth().api.verifyPassword({ body: { password }, headers });
     } catch (error) {
@@ -35,5 +21,5 @@ export async function confirmPassword(
         }
         throw error;
     }
-    wrongTries.delete(userId);
+    await limits().clear('wrongPasswords', userId);
 }

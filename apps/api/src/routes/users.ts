@@ -15,7 +15,7 @@ import {
     requireVisibleProfile,
     userColumns,
 } from '../lib/friends.js';
-import { db } from '../lib/init.js';
+import { db, limits } from '../lib/init.js';
 import { likePattern, paginate } from '../lib/pagination.js';
 import { IdParamSchema, UsernameParamSchema } from '../lib/params.js';
 import { schemaValidator } from '../lib/validator.js';
@@ -49,6 +49,7 @@ const users = new Hono<AppEnv>()
                 .where(
                     and(
                         ne(user.id, me),
+                        eq(user.emailVerified, true),
                         or(
                             ilike(user.username, prefix),
                             ilike(user.name, likePattern(q))
@@ -113,6 +114,7 @@ const users = new Hono<AppEnv>()
     .put('/me/avatar', schemaValidator('form', AvatarFormSchema), async (c) => {
         const { file } = c.req.valid('form');
         const me = c.get('user').id;
+        await limits().check('avatars', me);
         const data = await toAvatar(await file.arrayBuffer());
         // The version in the URL lets browsers cache each photo forever.
         const image = `/api/users/${me}/avatar?v=${Date.now()}`;

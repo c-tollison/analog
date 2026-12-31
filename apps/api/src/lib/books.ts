@@ -2,11 +2,14 @@ import { and, desc, eq, isNull, schema, sql } from '@analog/db';
 import {
     AUDIENCE_LABELS,
     ExternalSource,
+    hasRole,
     PersonRole,
     type SeriesChoiceSchema,
     SeriesKind,
+    UserRole,
 } from '@analog/types';
 
+import type { AppEnv } from './app-env.js';
 import {
     creditNames,
     findOrCreatePublisher,
@@ -25,13 +28,14 @@ import { findUploadedCover } from './covers.js';
 import { filledFacts, filledLinks } from './details.js';
 import { discoverableSeries } from './discovery.js';
 import { isGoogleBooksCover, lookupGoogleBooksIsbn } from './google-books.js';
-import { db, logger } from './init.js';
+import { db, limits, logger } from './init.js';
 import {
     type BookKind,
     type BookLookup,
     isLatin,
     lookupIsbn,
 } from './open-library.js';
+import { getContext } from 'hono/context-storage';
 import { HTTPException } from 'hono/http-exception';
 import type { z } from 'zod';
 
@@ -745,6 +749,14 @@ export async function savedEditionLookup(isbn: string): Promise<Lookup | null> {
     };
 }
 
+// Only ISBNs we don't have yet count, since those ask Google. Admins can look
+// up as many as they like.
+async function limitLookups(userId: string) {
+    if (!hasRole(getContext<AppEnv>().get('user'), UserRole.Admin)) {
+        await limits().check('lookups', userId);
+    }
+}
+
 /**
  * Returns the catalog item for an ISBN, creating it from the book sources if
  * we haven't seen it. `fetched` is the source's data when it was just
@@ -760,6 +772,7 @@ export async function findOrCreateBook(
         return { item: existing, fetched: null };
     }
 
+    await limitLookups(userId);
     const lookup = await lookupBook(isbn, {
         stored: null,
         google: true,

@@ -92,7 +92,9 @@ import { ArrowLeftIcon } from '@lucide/vue';
                 </li>
                 <li>
                     <strong>Cloudflare</strong> stores our backups. We encrypt
-                    them first.
+                    them first. It also checks that you're not a bot when you
+                    sign up or ask for a new code, so it sees your IP address
+                    and details about your browser.
                 </li>
             </ul>
             <p>

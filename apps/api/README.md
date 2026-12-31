@@ -43,8 +43,9 @@ Your code is 458949
 ## Docker
 
 Build from the repo root so the workspace packages are in the build context.
-Start local Postgres first with `pnpm local:start`. The container reaches it
-at `analog-db:5432` on the `analog_default` network.
+Start local Postgres and Redis first with `pnpm local:start`. The container
+reaches them at `analog-db:5432` and `analog-redis:6379` on the
+`analog_default` network.
 
 ```bash
 # Build
@@ -58,7 +59,8 @@ docker run --rm --network analog_default \
 # Run the API, then call it from a sibling container. No ports are published.
 docker run -d --name analog-api-test --network analog_default \
   -e STAGE=deployed -e RESEND_API_KEY=re_placeholder \
-  -e GOOGLE_BOOKS_API_KEY=placeholder \
+  -e GOOGLE_BOOKS_API_KEY=placeholder -e TURNSTILE_SECRET_KEY=placeholder \
+  -e REDIS_URL=redis://analog-redis:6379 \
   -e DATABASE_URL=postgres://analog:analog@analog-db:5432/analog analog-api
 docker run --rm --network analog_default analog-api \
   node -e "fetch('http://analog-api-test:3001/api/health').then(r=>r.text()).then(console.log)"

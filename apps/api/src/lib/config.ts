@@ -37,7 +37,20 @@ const EnvSchema = z.object({
     BETTER_AUTH_SECRET: z.string().min(32),
     RESEND_API_KEY: z.string().min(1).optional(),
     GOOGLE_BOOKS_API_KEY: z.string().min(1),
+    REDIS_URL: z.url({ protocol: /^rediss?$/ }).optional(),
+    TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
 });
+
+// The Redis in docker-compose.local.yml.
+const LOCAL_REDIS_URL = 'redis://localhost:6380';
+// Cloudflare's public test key, which accepts every captcha.
+const TEST_TURNSTILE_SECRET_KEY = '1x0000000000000000000000000000000AA';
+
+const REQUIRED_WHEN_DEPLOYED = [
+    'RESEND_API_KEY',
+    'REDIS_URL',
+    'TURNSTILE_SECRET_KEY',
+] as const;
 
 type StageConfig = z.infer<typeof StageConfigSchema>;
 
@@ -47,6 +60,8 @@ export type Config = Omit<StageConfig, 'db'> & {
     auth: { secret: string };
     email: StageConfig['email'] & { resendApiKey: string | undefined };
     googleBooks: { apiKey: string };
+    redis: { url: string };
+    turnstile: { secretKey: string };
 };
 
 const CONFIG_PATH = resolve(import.meta.dirname, '../../config/config.toml');
@@ -67,8 +82,11 @@ export function loadConfig(
 
     const stageConfig = StageConfigSchema.parse(stageTable);
 
-    if (stage !== Stage.Local && !parsedEnv.RESEND_API_KEY) {
-        throw new Error(`RESEND_API_KEY is required for stage '${stage}'`);
+    const missing = REQUIRED_WHEN_DEPLOYED.filter((name) => !parsedEnv[name]);
+    if (stage !== Stage.Local && missing.length) {
+        throw new Error(
+            `${missing.join(', ')} must be set for stage '${stage}'`
+        );
     }
 
     return {
@@ -78,5 +96,10 @@ export function loadConfig(
         auth: { secret: parsedEnv.BETTER_AUTH_SECRET },
         email: { ...stageConfig.email, resendApiKey: parsedEnv.RESEND_API_KEY },
         googleBooks: { apiKey: parsedEnv.GOOGLE_BOOKS_API_KEY },
+        redis: { url: parsedEnv.REDIS_URL ?? LOCAL_REDIS_URL },
+        turnstile: {
+            secretKey:
+                parsedEnv.TURNSTILE_SECRET_KEY ?? TEST_TURNSTILE_SECRET_KEY,
+        },
     };
 }

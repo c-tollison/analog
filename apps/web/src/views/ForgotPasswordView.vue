@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CaptchaCheck from '@/components/CaptchaCheck.vue';
 import FormError from '@/components/FormError.vue';
 import { Button } from '@/components/shadcn-components/button';
 import {
@@ -20,18 +21,25 @@ import { Spinner } from '@/components/shadcn-components/spinner';
 import { useAppForm } from '@/composables/useAppForm';
 import { emailOtp } from '@/lib/auth';
 import { ForgotPasswordSchema } from '@/lib/auth-schemas';
+import { type Captcha, sendWithCaptcha } from '@/lib/captcha';
 
+import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 const router = useRouter();
+const captcha = ref<Captcha | null>(null);
 
 const { submit, formError, isSubmitting, fieldProps } = useAppForm({
     schema: ForgotPasswordSchema,
     initialValues: { email: '' },
     onSubmit: async ({ email }) => {
-        const { error } = await emailOtp.requestPasswordReset({ email });
-        if (error) {
-            return error.message ?? 'Unable to send a reset code.';
+        const message = await sendWithCaptcha(
+            captcha.value,
+            (options) => emailOtp.requestPasswordReset({ email }, options),
+            'Unable to send a reset code.'
+        );
+        if (message) {
+            return message;
         }
 
         await router.push({ name: 'reset-password', query: { email } });
@@ -71,6 +79,8 @@ const { submit, formError, isSubmitting, fieldProps } = useAppForm({
                             <FormMessage />
                         </FormItem>
                     </FormField>
+
+                    <CaptchaCheck ref="captcha" />
 
                     <Button type="submit" :disabled="isSubmitting">
                         <Spinner v-if="isSubmitting" />

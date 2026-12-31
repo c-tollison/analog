@@ -15,11 +15,13 @@ import {
 import type { Config } from './config.js';
 import { isUnusableText } from './db.js';
 import { createEmailSender } from './email.js';
+import { type Limits, SIGN_UPS_PER_IP } from './limits.js';
 import type { Logger } from './logger.js';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api';
 import {
+    captcha,
     type EmailOTPOptions,
     emailOTP,
     twoFactor,
@@ -53,6 +55,9 @@ const DISABLED_PATHS = [
     '/sign-in/email-otp',
     '/email-otp/request-email-change',
     '/email-otp/change-email',
+    // Other ways to send a code, with no captcha.
+    '/forget-password/email-otp',
+    '/send-verification-email',
     '/two-factor/enable',
     '/two-factor/disable',
     '/two-factor/get-totp-uri',
@@ -61,8 +66,18 @@ const DISABLED_PATHS = [
     '/two-factor/verify-backup-code',
 ];
 
+/**
+ * These send a code to any address. Not sign-in, so people can still sign in
+ * when Turnstile is down.
+ */
+export const CAPTCHA_PATHS = [
+    '/sign-up/email',
+    '/email-otp/send-verification-otp',
+    '/email-otp/request-password-reset',
+];
+
 const BODY_SCHEMAS: Record<string, ZodType> = {
-    '/sign-up/email': SignUpSchema,
+    '/sign-up/email': SignUpSchema.strict(),
     '/email-otp/reset-password': ResetPasswordSchema,
     '/update-user': UpdateProfileSchema.strict(),
 };
@@ -72,11 +87,13 @@ export type Auth = ReturnType<typeof CreateAuthInstance>;
 export function CreateAuthInstance(
     config: Config,
     logger: Logger,
-    db: Database
+    db: Database,
+    limits: Limits
 ) {
     const sendEmail = createEmailSender(config, logger);
 
     function sendOtpEmail(email: string, otp: string, type: OtpEmailType) {
+        void limits.addToday('emails');
         sendEmail({
             to: email,
             subject: OTP_EMAIL_SUBJECTS[type],
@@ -87,6 +104,18 @@ export function CreateAuthInstance(
             ].join('\n'),
         });
     }
+
+    /** Counts one code for an address, and says why when it can't have one. */
+    async function codeRefusal(email: string): Promise<string | null> {
+        if (await limits.isUsedUpToday('codes')) {
+            return "We can't send any more codes today. Try again tomorrow.";
+        }
+        return limits.refusal('codes', email.toLowerCase());
+    }
+
+    // The library hides errors thrown while sending a code, so a refused
+    // sign-in code is noted here and turned into an error afterward.
+    const refusedSignInCodes = new WeakMap<Request, string>();
 
     const auth = betterAuth({
         database: drizzleAdapter(db, {
@@ -128,6 +157,20 @@ export function CreateAuthInstance(
                 maxAge: SESSION_COOKIE_CACHE_MAX_AGE,
             },
         },
+        rateLimit: {
+            // Off in dev by default. On, so it can be tested locally.
+            enabled: true,
+            customRules: { '/sign-up/email': SIGN_UPS_PER_IP },
+            customStorage: {
+                consume: async (key, { window, max }) => {
+                    const used = await limits.count(`auth:${key}`, window);
+                    return {
+                        allowed: !used || used.total <= max,
+                        retryAfter: used?.resetsIn ?? null,
+                    };
+                },
+            },
+        },
         user: { additionalFields: USER_FIELDS },
         emailAndPassword: {
             enabled: true,
@@ -151,6 +194,11 @@ export function CreateAuthInstance(
             },
         },
         plugins: [
+            captcha({
+                provider: 'cloudflare-turnstile',
+                secretKey: config.turnstile.secretKey,
+                endpoints: CAPTCHA_PATHS,
+            }),
             username({
                 displayUsername: false,
                 minUsernameLength: USERNAME_MIN_LENGTH,
@@ -161,10 +209,17 @@ export function CreateAuthInstance(
                 expiresIn: OTP_EXPIRES_IN_MINUTES * 60,
                 storeOTP: 'hashed',
                 overrideDefaultEmailVerification: true,
-                async sendVerificationOTP({ email, otp, type }) {
+                async sendVerificationOTP({ email, otp, type }, ctx) {
                     if (type === 'change-email') {
                         return;
                     }
+                    // Signing in with an unverified email sends a code too,
+                    // and the check in `hooks` doesn't cover it.
+                    const isSignIn = ctx?.request?.url.includes('/sign-in/');
+                    if (isSignIn && (await codeRefusal(email))) {
+                        return;
+                    }
+                    void limits.addToday('codes');
                     sendOtpEmail(email, otp, type);
                 },
             }),
@@ -175,7 +230,17 @@ export function CreateAuthInstance(
                     digits: OTP_LENGTH,
                     period: OTP_EXPIRES_IN_MINUTES,
                     storeOTP: 'hashed',
-                    sendOTP({ user, otp }) {
+                    async sendOTP({ user, otp }, ctx) {
+                        const refusal = await limits.refusal(
+                            'signInCodes',
+                            user.id
+                        );
+                        if (refusal) {
+                            if (ctx?.request) {
+                                refusedSignInCodes.set(ctx.request, refusal);
+                            }
+                            return;
+                        }
                         sendOtpEmail(user.email, otp, 'sign-in');
                     },
                 },
@@ -202,6 +267,17 @@ export function CreateAuthInstance(
                     throw new APIError('NOT_FOUND');
                 }
 
+                if (CAPTCHA_PATHS.includes(ctx.path)) {
+                    const refusal = await codeRefusal(
+                        String(ctx.body?.email ?? '')
+                    );
+                    if (refusal) {
+                        throw new APIError('TOO_MANY_REQUESTS', {
+                            message: refusal,
+                        });
+                    }
+                }
+
                 if (ctx.path === '/email-otp/verify-email') {
                     const found =
                         await ctx.context.internalAdapter.findUserByEmail(
@@ -214,6 +290,15 @@ export function CreateAuthInstance(
                             code: 'INVALID_OTP',
                         });
                     }
+                }
+            }),
+            after: createAuthMiddleware(async (ctx) => {
+                const refusal =
+                    ctx.request && refusedSignInCodes.get(ctx.request);
+                if (refusal) {
+                    throw new APIError('TOO_MANY_REQUESTS', {
+                        message: refusal,
+                    });
                 }
             }),
         },
