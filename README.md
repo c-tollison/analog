@@ -202,7 +202,29 @@ click "Re-run failed jobs". You don't need a new push.
 
 ### Dependencies
 
-Dependabot alerts are on in the repo settings, so GitHub sends an email when
-a dependency has a known vulnerability. Update dependencies by hand. There is
-no `dependabot.yml`. `pnpm-workspace.yaml` sets `minimumReleaseAge`, so pnpm
-won't install a package version until it is 3 days old.
+Every Monday:
+
+1. `deploy.yml` rebuilds and deploys both images, so they get the newest base
+   images even when no code changed.
+2. Dependabot opens its PRs: one per kind for small updates (packages, Actions,
+   base images), and one for each major version. It opens a PR for a security
+   fix as soon as there is one.
+3. The `Dependency report` workflow in `vps-infra` checks the packages and the
+   images on the server, and posts to Discord. It also looks for new critical
+   problems every other day. It runs there because that repo is private, and
+   the report lists open security problems.
+
+Nothing under 3 days old gets in. `minimumReleaseAge` in `pnpm-workspace.yaml`
+makes pnpm refuse it, on your laptop and in CI, and Dependabot waits just as
+long. Its security PRs don't wait, so CI fails on those until the fix is 3 days
+old.
+
+To give the full report to an agent, run this and hand it `report.md`:
+
+```bash
+gh run download -R c-tollison/vps-infra -n report
+```
+
+pnpm's version is set twice in `package.json` and once in each Dockerfile.
+Dependabot doesn't change those. After a bump, run `pnpm self-update <version>`
+on your laptop.

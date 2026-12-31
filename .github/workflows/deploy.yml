@@ -3,6 +3,10 @@ name: Deploy
 on:
     push:
         branches: [main]
+    # Rebuilds with the newest base images, for their security fixes. Two hours
+    # before vps-infra checks the images and posts the weekly report.
+    schedule:
+        - cron: "17 10 * * 1"
     workflow_dispatch:
 
 concurrency:
@@ -113,7 +117,7 @@ jobs:
                   FAILED: ${{ contains(needs.*.result, 'failure') }}
                   ALERTS: ${{ secrets.DISCORD_ALERTS_WEBHOOK }}
                   MAINTENANCE: ${{ secrets.DISCORD_MAINTENANCE_WEBHOOK }}
-                  COMMIT: ${{ github.event.head_commit.message || github.sha }}
+                  COMMIT: ${{ github.event_name == 'schedule' && 'Weekly rebuild' || github.event.head_commit.message || github.sha }}
                   RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
               run: |
                   # Merge commits have the PR title on a later line.
