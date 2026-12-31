@@ -76,6 +76,7 @@ Drizzle types the queries and zod validates requests. The web client in `@analog
 - **Client state.** Pinia stores live in `src/stores/`. `useSessionStore` holds the session.
 - **Page choices live in the URL.** Tabs, sorts, filters and ranges on a page use `useQueryParam(key, values, fallback)` from `composables/useQueryParam.ts`, never a plain `ref`, so going back lands on the same choice. When a component inside a page has its own tabs, give it a different key, like `status` on the Log inside a profile's `tab`. The router keeps the scroll position when only the query changes, unless `page` changes.
 - Show errors as `error?.message ?? null`. Every async load shows a spinner.
+- **Screen recordings.** PostHog records people who said yes. Inputs and emails are hidden for you. Add the `ph-mask` class to anything that shows back text a person wrote, like a review or a recent search.
 
 ### Forms
 

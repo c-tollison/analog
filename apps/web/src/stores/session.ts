@@ -1,5 +1,5 @@
 import { authClient, type Session } from '@/lib/auth';
-import { setErrorReportUser } from '@/lib/posthog';
+import { setPostHogUser, stopRecording } from '@/lib/posthog';
 import { queryClient } from '@/lib/query';
 
 import { defineStore } from 'pinia';
@@ -43,7 +43,7 @@ export const useSessionStore = defineStore('session', () => {
                 }
 
                 cached.value = data;
-                setErrorReportUser(data?.user.id);
+                setPostHogUser(data?.user);
                 return data;
             })
             .finally(() => {
@@ -63,12 +63,14 @@ export const useSessionStore = defineStore('session', () => {
         });
         if (data) {
             cached.value = data;
+            setPostHogUser(data.user);
         }
     }
 
     function clear(): void {
         cached.value = undefined;
         pending = undefined;
+        stopRecording();
         queryClient.clear();
     }
 

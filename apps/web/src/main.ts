@@ -4,11 +4,11 @@ import { createPinia } from 'pinia';
 import { createApp } from 'vue';
 import './assets/style.css';
 import { setUnauthorizedHandler } from './lib/auth';
-import { startErrorReports } from './lib/posthog';
+import { startPostHog } from './lib/posthog';
 import { queryClient } from './lib/query';
 import { router } from './router';
 
-startErrorReports();
+startPostHog();
 
 setUnauthorizedHandler(() => {
     const current = router.currentRoute.value;

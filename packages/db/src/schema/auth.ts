@@ -28,6 +28,8 @@ export const user = appSchema.table(
             .notNull(),
         // Private profiles show their collections to friends only.
         isPublic: boolean('is_public').default(true).notNull(),
+        // Null until they answer.
+        allowRecordings: boolean('allow_recordings'),
         createdAt: timestamp('created_at').defaultNow().notNull(),
         updatedAt: timestamp('updated_at')
             .defaultNow()

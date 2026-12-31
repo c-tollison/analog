@@ -303,7 +303,9 @@ watch(
                                 @select="query = entry.term"
                             >
                                 <ClockIcon />
-                                <span class="truncate">{{ entry.term }}</span>
+                                <span class="ph-mask truncate">{{
+                                    entry.term
+                                }}</span>
                             </CommandItem>
                             <CommandItem
                                 value="recent:clear"

@@ -85,8 +85,8 @@ export function useUpdateProfile() {
 }
 
 /**
- * Saves the signed-in user's preferences, like showing progress or a public
- * profile, then reloads the session.
+ * Saves the signed-in user's preferences, like a public profile or screen
+ * recordings, then reloads the session.
  */
 export function useUpdatePreferences() {
     const queryClient = useQueryClient();

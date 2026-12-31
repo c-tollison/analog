@@ -120,12 +120,18 @@ export const USER_FIELDS = {
         defaultValue: true,
         input: false as const,
     },
+    allowRecordings: {
+        type: 'boolean' as const,
+        required: false as const,
+        input: false as const,
+    },
 };
 
 export const UpdatePreferencesSchema = z
     .object({
         showCollectionProgress: z.boolean(),
         isPublic: z.boolean(),
+        allowRecordings: z.boolean(),
     })
     .partial()
     .refine((values) => Object.keys(values).length > 0, {

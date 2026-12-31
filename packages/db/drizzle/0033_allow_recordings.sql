@@ -1,0 +1,1 @@
+ALTER TABLE "app"."user" ADD COLUMN "allow_recordings" boolean;

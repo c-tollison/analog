@@ -232,6 +232,13 @@
       "when": 1798557173285,
       "tag": "0032_move_edition_credits",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798737048223,
+      "tag": "0033_allow_recordings",
+      "breakpoints": true
     }
   ]
 }

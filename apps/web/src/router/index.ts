@@ -214,6 +214,12 @@ export const router = createRouter({
             beforeEnter: requireEmailQuery,
         },
         {
+            path: '/privacy',
+            name: 'privacy',
+            component: () => import('@/views/PrivacyView.vue'),
+            meta: { title: 'Privacy' },
+        },
+        {
             path: '/two-factor',
             name: 'two-factor',
             component: () => import('@/views/TwoFactorView.vue'),
