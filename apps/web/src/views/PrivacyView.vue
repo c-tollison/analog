@@ -139,15 +139,23 @@ import { ArrowLeftIcon } from '@lucide/vue';
                 reasons on this page.
             </p>
             <p>
-                To ask us to delete your account, or if you have a question,
-                email
-                <a
-                    class="underline"
-                    :href="`mailto:${CONTACT_EMAIL}`"
-                    >{{ CONTACT_EMAIL }}</a>. We may keep some information if we
-                need it for security or legal reasons. Book details you added
-                stay on Analog without your name. Copies can stay in our backups
-                until those are deleted, which can take about a year.
+                You can delete your account in Edit profile. That removes your
+                profile, shelves, Log, reviews and friends right away. A shared
+                shelf you give to someone else stays, and so do book details you
+                added, without your name.
+            </p>
+            <p>
+                Some copies take longer to go. Error reports, logs and
+                recordings that PostHog already has are deleted later, on its
+                own schedule. Copies in our backups can take about a year. We
+                may also keep some information if we need it for security or
+                legal reasons.
+            </p>
+            <p>
+                Questions? Email
+                <a class="underline" :href="`mailto:${CONTACT_EMAIL}`">{{
+                    CONTACT_EMAIL
+                }}</a>.
             </p>
         </section>
 

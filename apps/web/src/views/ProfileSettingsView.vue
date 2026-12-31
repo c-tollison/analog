@@ -23,7 +23,7 @@ import { UpdateProfileSchema } from '@/lib/auth-schemas';
 import { vNoAutofill } from '@/lib/no-autofill';
 import { useSessionStore } from '@/stores/session';
 
-import { ArrowLeftIcon, CameraIcon, CheckIcon } from '@lucide/vue';
+import { ArrowLeftIcon, CameraIcon, CheckIcon, Trash2Icon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 
@@ -227,6 +227,17 @@ const { submit, formError, isSubmitting, fieldProps, resetForm } = useAppForm({
                     "
                 />
             </div>
+        </div>
+
+        <Separator />
+
+        <div>
+            <Button variant="destructive" size="sm" as-child>
+                <RouterLink :to="{ name: 'delete-account' }">
+                    <Trash2Icon />
+                    Delete account
+                </RouterLink>
+            </Button>
         </div>
 
         <ConfirmDialog

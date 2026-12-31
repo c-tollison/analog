@@ -82,6 +82,20 @@ export const ResetPasswordSchema = z.object({
     password: PasswordSchema,
 });
 
+/** Every shared shelf the user owns, and who gets it. Null deletes it. */
+export const DeleteAccountSchema = z.object({
+    password: z
+        .string()
+        .min(1, 'Password is required')
+        .max(PASSWORD_MAX_LENGTH, 'Wrong password'),
+    shelves: z.array(
+        z.object({
+            collectionId: z.uuid('Invalid id'),
+            newOwnerId: z.uuid('Invalid id').nullable(),
+        })
+    ),
+});
+
 export enum UserRole {
     Member = 'member',
     Admin = 'admin',

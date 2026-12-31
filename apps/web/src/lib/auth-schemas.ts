@@ -1,4 +1,8 @@
-import { ResetPasswordSchema, SignUpSchema } from '@analog/types';
+import {
+    DeleteAccountSchema,
+    ResetPasswordSchema,
+    SignUpSchema,
+} from '@analog/types';
 
 import { z } from 'zod';
 
@@ -9,6 +13,10 @@ export {
     UpdateProfileSchema,
     VerifyOtpSchema,
 } from '@analog/types';
+
+export const DeleteAccountFormSchema = DeleteAccountSchema.pick({
+    password: true,
+});
 
 const confirmPassword = z.string().min(1, 'Confirm your password');
 
