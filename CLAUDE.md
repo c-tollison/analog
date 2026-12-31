@@ -105,6 +105,8 @@ Drizzle types the queries and zod validates requests. The web client in `@analog
 
 ## Banned words
 
+Don't use these words in writing: chat, commits, PRs, reviews, docs, code comments and UI text. They're fine in code, so calls like `items.slice()` and `Math.floor()` are allowed. Don't flag them in a review.
+
 - slice
 - axis
 - fence
