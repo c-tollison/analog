@@ -158,6 +158,8 @@ export function CreateAuthInstance(
             },
         },
         rateLimit: {
+            // Off in dev by default. On, so it can be tested locally.
+            enabled: true,
             customRules: { '/sign-up/email': SIGN_UPS_PER_IP },
             customStorage: {
                 consume: async (key, { window, max }) => {

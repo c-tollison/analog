@@ -32,7 +32,11 @@ export async function createContainer(cfg: Config): Promise<Container> {
         logExport,
     });
     const db = createDbClient(cfg, logger);
-    const alert = (message: string) => sendAlert(posthog, message);
+    const alert = (message: string) => {
+        // PostHog is off locally, so this is the only place it shows.
+        logger.warn(`Alert: ${message}`);
+        sendAlert(posthog, message);
+    };
     const redis = createRedis(cfg, logger);
     const stopRedis = startRedis(redis, logger, alert);
     const limits = createLimits(redis, logger, alert);
