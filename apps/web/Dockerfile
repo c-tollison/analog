@@ -34,6 +34,9 @@ RUN --mount=type=secret,id=posthog_source_map_key,env=POSTHOG_SOURCE_MAP_KEY \
 # The official image gets security fixes sooner than nginx-unprivileged. These
 # lines let it run without root, with only /tmp writable.
 FROM nginx:stable-alpine AS runtime
+# Gets system fixes that aren't in the nginx image yet. Leaves nginx itself out,
+# as Alpine's own build of it is set up differently.
+RUN apk upgrade --no-cache $(apk info -q | grep -v '^nginx')
 RUN sed -i -e '/^user /d' -e 's|^pid .*|pid /tmp/nginx.pid;|' /etc/nginx/nginx.conf \
     && grep -q '^pid /tmp/nginx.pid;$' /etc/nginx/nginx.conf
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf

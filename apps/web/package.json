@@ -21,7 +21,7 @@
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "pinia": "^4.1.1",
-        "posthog-js": "^1.467.13",
+        "posthog-js": "^1.467.14",
         "reka-ui": "^2.13.1",
         "tailwind-merge": "^3.7.3",
         "tw-animate-css": "^1.5.0",
