@@ -70,6 +70,8 @@ jobs:
                   file: apps/${{ matrix.app }}/Dockerfile
                   platforms: linux/amd64
                   push: true
+                  # Or the weekly rebuild would reuse last week's system fixes.
+                  no-cache: ${{ github.event_name == 'schedule' }}
                   tags: ${{ steps.meta.outputs.tags }}
                   labels: ${{ steps.meta.outputs.labels }}
                   build-args: |
