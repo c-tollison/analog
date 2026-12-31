@@ -1,7 +1,7 @@
 # Production stack. Lives at ~/analog/ on the VPS next to a .env (see
-# .env.example). Joins the shared `vps` (Traefik) and `db` (Postgres)
+# .env.example). Joins the shared `vps` (Traefik), `db` (Postgres) and `redis`
 # networks from vps-infra. Nothing here publishes a port; Traefik is the only
-# way in, and only api and migrate can reach Postgres.
+# way in. Only api and migrate can reach Postgres, and only api Redis.
 #
 # IMAGE_TAG comes from .env; vps-infra's deploy.sh writes it on every deploy.
 # To roll back, set it to an older `sha-<commit>` and `docker compose up -d`.
@@ -31,7 +31,7 @@ services:
         image: ghcr.io/c-tollison/analog-api:${IMAGE_TAG:?set IMAGE_TAG in .env}
         restart: unless-stopped
         env_file: .env
-        networks: [vps, db]
+        networks: [vps, db, redis]
         security_opt:
             - no-new-privileges:true
         read_only: true
@@ -96,4 +96,6 @@ networks:
     vps:
         external: true
     db:
+        external: true
+    redis:
         external: true

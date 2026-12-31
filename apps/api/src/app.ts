@@ -4,6 +4,10 @@ import { checkDatabase } from './lib/db.js';
 import { auth, db, logger } from './lib/init.js';
 import { createErrorHandler } from './middleware/error-handler.js';
 import { countFailedSignIns } from './middleware/failed-sign-ins.js';
+import {
+    countRefusedRequests,
+    limitRequests,
+} from './middleware/refused-requests.js';
 import { createRequestLoggerMiddleware } from './middleware/request-logger.js';
 import { requireAuth } from './middleware/require-auth.js';
 import account from './routes/account.js';
@@ -71,10 +75,12 @@ export function createApp(config: Config) {
     app.onError(createErrorHandler(logger()));
 
     const api = app.basePath('/api');
+    api.use(countRefusedRequests);
     api.use('/auth/*', countFailedSignIns);
     api.on(['POST', 'GET'], '/auth/*', (c) => auth().handler(c.req.raw));
     return api
         .use(requireAuth)
+        .use(limitRequests)
         .route('/account', account)
         .route('/catalog', catalog)
         .route('/items', items)

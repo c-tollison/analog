@@ -40,6 +40,7 @@
         "hono": "catalog:",
         "pino": "^10.4.0",
         "posthog-node": "^6.13.5",
+        "redis": "^6.4.0",
         "resend": "^6.51.1",
         "sharp": "^0.35.6",
         "smol-toml": "^1.9.1",

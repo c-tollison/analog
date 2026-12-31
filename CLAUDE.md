@@ -6,10 +6,10 @@ Guidance for Claude Code in this repo. The root `README.md` has setup, the scrip
 
 Run these from the repo root with Node 24 and pnpm 12.
 
-- `pnpm dev` starts local Postgres, the API and the web app.
+- `pnpm dev` starts local Postgres and Redis, the API and the web app.
 - `pnpm check` runs Biome on everything but `.vue` files and Prettier on `.vue` files, and writes fixes. `pnpm check:ci` runs the same checks without writing. CI runs `check:ci`.
 - `pnpm build` builds every package. The web build runs `vue-tsc`, the only typecheck that reads templates.
-- `pnpm local:up`, `local:down` and `local:reset` manage the local Postgres container.
+- `pnpm local:up`, `local:down` and `local:reset` manage the local Postgres and Redis containers.
 - `pnpm db:generate`, `pnpm db:migrate` and `pnpm db:seed` generate migrations, apply them and seed test data.
 - `pnpm add-component <name...>` adds shadcn-vue components.
 - `pnpm --filter @analog/<name> <script>` runs a script in one package.
@@ -29,6 +29,7 @@ Drizzle types the queries and zod validates requests. The web client in `@analog
 - Routes select only the columns the UI needs and return the rows as they are, with `c.json(rows)`. Don't write response mappers or `c.json<T>()` annotations. Keep rows flat.
 - Lists use `paginate()` from `lib/pagination.ts`. Admin tables with page numbers are the exception: they use `paginateWithTotal()`, which also returns the total count.
 - Errors are always `{ error: string }`.
+- Request limits and daily totals live in `lib/limits.ts`, counted in Redis. A route calls `limits().check(name, userId)`. When Redis is down nothing is refused, so never keep anything there that can't be lost.
 - `noConsole` is an error. Use the pino logger.
 
 ## Frontend

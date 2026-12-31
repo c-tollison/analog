@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CaptchaCheck from '@/components/CaptchaCheck.vue';
 import CodeInput from '@/components/CodeInput.vue';
 import FormError from '@/components/FormError.vue';
 import ResendCode from '@/components/ResendCode.vue';
@@ -21,12 +22,15 @@ import { Spinner } from '@/components/shadcn-components/spinner';
 import { useAppForm } from '@/composables/useAppForm';
 import { emailOtp } from '@/lib/auth';
 import { VerifyOtpSchema } from '@/lib/auth-schemas';
+import { type Captcha, sendWithCaptcha } from '@/lib/captcha';
 import { getRedirect } from '@/lib/redirect';
 
+import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 const route = useRoute();
 const router = useRouter();
+const captcha = ref<Captcha | null>(null);
 
 const email = String(route.query.email);
 
@@ -43,12 +47,16 @@ const { submit, formError, isSubmitting, fieldProps } = useAppForm({
     },
 });
 
-async function resend() {
-    const { error } = await emailOtp.sendVerificationOtp({
-        email,
-        type: 'email-verification',
-    });
-    return error ? (error.message ?? 'Unable to send a new code.') : undefined;
+function resend() {
+    return sendWithCaptcha(
+        captcha.value,
+        (options) =>
+            emailOtp.sendVerificationOtp(
+                { email, type: 'email-verification' },
+                options
+            ),
+        'Unable to send a new code.'
+    );
 }
 </script>
 
@@ -88,6 +96,7 @@ async function resend() {
                         Verify email
                     </Button>
 
+                    <CaptchaCheck ref="captcha" />
                     <ResendCode :send="resend" @error="formError = $event" />
 
                     <p class="text-muted-foreground text-center text-sm">

@@ -24,16 +24,16 @@ pnpm check
 # Format and lint without writing changes. CI runs this one.
 pnpm check:ci
 
-# Start local Postgres if it isn't running, then the API and web dev servers
+# Start local Postgres and Redis if they aren't running, then the API and web dev servers
 pnpm dev
 
 # Build every workspace package
 pnpm build
 
-# Start local Postgres, then migrate and seed it
+# Start local Postgres and Redis, then migrate and seed the database
 pnpm local:up
 
-# Stop local Postgres
+# Stop local Postgres and Redis
 pnpm local:down
 
 # Stop, wipe the database volume, then run local:up
@@ -81,8 +81,9 @@ which it can't format. Prettier formats `.vue` files. Both run in
 ## Deployment
 
 The app runs on a VPS set up with [vps-infra](https://github.com/c-tollison/vps-infra).
-vps-infra provides the shared `vps` and `db` Docker networks, Traefik with
-automatic HTTPS, one Postgres server and the deploy script.
+vps-infra provides the shared `vps`, `db` and `redis` Docker networks, Traefik
+with automatic HTTPS, one Postgres server, one Redis server and the deploy
+script.
 
 Every push to `main` runs `.github/workflows/deploy.yml`. The workflow lints
 and builds, then builds both images for amd64. It pushes them to GitHub
@@ -114,6 +115,10 @@ one directory:
       `[deployed.email].from` in `apps/api/config/config.toml`
     - `GOOGLE_BOOKS_API_KEY` set to a Google Cloud API key restricted to the
       Books API
+    - `REDIS_URL` set to `redis://:<password>@redis:6379`, with the password
+      from `secrets/redis_password` in `vps-infra`
+    - `TURNSTILE_SECRET_KEY` set to the secret key of the Cloudflare Turnstile
+      widget. Its site key is public and goes in `deploy.yml`
     - `IMAGE_TAG` left empty
 
     Then run `chmod 600 ~/analog/.env`.

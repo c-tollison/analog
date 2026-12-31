@@ -14,6 +14,8 @@ env:
     VITE_API_URL: https://analog.coji-dev.com
     # Public. It ships in the web app.
     VITE_POSTHOG_TOKEN: phc_sQfgM7VpyBsUbrjsZERWoAyDtU3U9cUQyLqQf6pmZHZn
+    # Public too. The web image won't build without it.
+    VITE_TURNSTILE_SITE_KEY: "0x4AAAAAAHLiNfqx47ldyuO-"
 
 jobs:
     check:
@@ -68,6 +70,7 @@ jobs:
                   build-args: |
                       VITE_API_URL=${{ env.VITE_API_URL }}
                       VITE_POSTHOG_TOKEN=${{ env.VITE_POSTHOG_TOKEN }}
+                      VITE_TURNSTILE_SITE_KEY=${{ env.VITE_TURNSTILE_SITE_KEY }}
                       RELEASE=${{ github.sha }}
                   secrets: |
                       posthog_source_map_key=${{ secrets.POSTHOG_SOURCE_MAP_KEY }}

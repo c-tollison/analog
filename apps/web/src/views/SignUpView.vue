@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CaptchaCheck from '@/components/CaptchaCheck.vue';
 import FormError from '@/components/FormError.vue';
 import { Button } from '@/components/shadcn-components/button';
 import {
@@ -20,11 +21,14 @@ import { Spinner } from '@/components/shadcn-components/spinner';
 import { useAppForm } from '@/composables/useAppForm';
 import { signUp } from '@/lib/auth';
 import { SignUpFormSchema } from '@/lib/auth-schemas';
+import { type Captcha, sendWithCaptcha } from '@/lib/captcha';
 import { vNoAutofill } from '@/lib/no-autofill';
 
+import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 const router = useRouter();
+const captcha = ref<Captcha | null>(null);
 
 const { submit, formError, isSubmitting, fieldProps } = useAppForm({
     schema: SignUpFormSchema,
@@ -36,14 +40,14 @@ const { submit, formError, isSubmitting, fieldProps } = useAppForm({
         confirmPassword: '',
     },
     onSubmit: async ({ name, username, email, password }) => {
-        const { error } = await signUp.email({
-            name,
-            username,
-            email,
-            password,
-        });
-        if (error) {
-            return error.message ?? 'Unable to create your account.';
+        const message = await sendWithCaptcha(
+            captcha.value,
+            (options) =>
+                signUp.email({ name, username, email, password }, options),
+            'Unable to create your account.'
+        );
+        if (message) {
+            return message;
         }
 
         await router.push({ name: 'verify-email', query: { email } });
@@ -156,6 +160,8 @@ const { submit, formError, isSubmitting, fieldProps } = useAppForm({
                             <FormMessage />
                         </FormItem>
                     </FormField>
+
+                    <CaptchaCheck ref="captcha" />
 
                     <Button type="submit" :disabled="isSubmitting">
                         <Spinner v-if="isSubmitting" />

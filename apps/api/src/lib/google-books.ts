@@ -6,7 +6,7 @@ import {
 } from '@analog/types';
 
 import { plainText } from './details.js';
-import { config } from './init.js';
+import { config, limits } from './init.js';
 import {
     type BookLookup,
     bookKind,
@@ -48,6 +48,7 @@ type Volume = z.infer<typeof VolumeSchema>;
 const SearchSchema = z.object({ items: z.array(VolumeSchema).optional() });
 
 async function fetchGoogle(url: URL): Promise<Response> {
+    void limits().addToday('google');
     try {
         return await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     } catch {

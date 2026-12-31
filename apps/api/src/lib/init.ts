@@ -3,9 +3,11 @@ import type { Database } from '@analog/db';
 import { type Auth, CreateAuthInstance } from './auth.js';
 import type { Config } from './config.js';
 import { createDbClient } from './db.js';
+import { createLimits, type Limits } from './limits.js';
 import { createLogExport } from './log-export.js';
 import { createLogger, type Logger } from './logger.js';
-import { createPostHog, reportError } from './posthog.js';
+import { createPostHog, reportError, sendAlert } from './posthog.js';
+import { createRedis, startRedis } from './redis.js';
 import type { PostHog } from 'posthog-node';
 
 const REPORT_TIMEOUT_MS = 3_000;
@@ -15,8 +17,9 @@ export interface Container {
     config: Config;
     posthog: PostHog;
     db: Database;
+    limits: Limits;
     auth: Auth;
-    /** Closes the database and sends any reports still waiting. */
+    /** Closes the database and Redis, and sends any reports still waiting. */
     close: () => Promise<void>;
 }
 
@@ -29,15 +32,21 @@ export async function createContainer(cfg: Config): Promise<Container> {
         logExport,
     });
     const db = createDbClient(cfg, logger);
-    const auth = CreateAuthInstance(cfg, logger, db);
+    const alert = (message: string) => sendAlert(posthog, message);
+    const redis = createRedis(cfg, logger);
+    const stopRedis = startRedis(redis, logger, alert);
+    const limits = createLimits(redis, logger, alert);
+    const auth = CreateAuthInstance(cfg, logger, db, limits);
 
     return {
         logger,
         config: cfg,
         posthog,
         db,
+        limits,
         auth,
         close: async () => {
+            stopRedis();
             await db.$client.end();
             await Promise.all([
                 posthog.shutdown(REPORT_TIMEOUT_MS),
@@ -66,6 +75,7 @@ export const logger = (): Logger => assertInit(_container, 'logger').logger;
 export const config = (): Config => assertInit(_container, 'config').config;
 export const posthog = (): PostHog => assertInit(_container, 'posthog').posthog;
 export const db = (): Database => assertInit(_container, 'db').db;
+export const limits = (): Limits => assertInit(_container, 'limits').limits;
 export const auth = (): Auth => assertInit(_container, 'auth').auth;
 export const close = (): Promise<void> =>
     assertInit(_container, 'close').close();
