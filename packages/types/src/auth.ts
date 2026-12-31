@@ -90,8 +90,9 @@ export const DeleteAccountSchema = z.object({
         .max(PASSWORD_MAX_LENGTH, 'Wrong password'),
     shelves: z.array(
         z.object({
-            collectionId: z.uuid('Invalid id'),
-            newOwnerId: z.uuid('Invalid id').nullable(),
+            // Lowercase, like the database's, so they can be compared.
+            collectionId: z.uuid('Invalid id').toLowerCase(),
+            newOwnerId: z.uuid('Invalid id').toLowerCase().nullable(),
         })
     ),
 });

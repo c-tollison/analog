@@ -4,6 +4,7 @@ import type {
 } from '@analog/types';
 import { ApiError, api, unwrap } from '@/lib/api';
 import { authClient } from '@/lib/auth';
+import { stopRecording } from '@/lib/posthog';
 import { useSessionStore } from '@/stores/session';
 
 import { COLLECTIONS_KEY } from './useCollections';
@@ -93,6 +94,12 @@ export function useUpdatePreferences() {
     const sessionStore = useSessionStore();
 
     return useMutation({
+        // Stop right away, even if saving or reloading the session fails.
+        onMutate: ({ allowRecordings }) => {
+            if (allowRecordings === false) {
+                stopRecording();
+            }
+        },
         mutationFn: async (values: z.infer<typeof UpdatePreferencesSchema>) =>
             unwrap(await api.users.me.preferences.$patch({ json: values })),
         onSuccess: async () => {

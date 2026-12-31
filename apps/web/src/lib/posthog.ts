@@ -144,16 +144,17 @@ export function stopRecording() {
  * Records them only if they said yes.
  */
 export function setPostHogUser(
-    user: { id: string; allowRecordings?: boolean | null } | undefined
+    userId: string | undefined,
+    allowRecordings: boolean
 ) {
     if (!posthog.__loaded) {
         return;
     }
-    if (!user?.allowRecordings) {
+    if (!allowRecordings) {
         stopRecording();
     }
-    identify(user?.id);
-    if (user?.allowRecordings) {
+    identify(userId);
+    if (userId && allowRecordings) {
         void startRecording();
     }
 }

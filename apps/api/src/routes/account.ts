@@ -100,7 +100,7 @@ const account = new Hono<AppEnv>()
 
             for (const [collectionId, newOwnerId] of newOwners) {
                 if (!newOwnerId) continue;
-                if (newOwnerId === me || !ownedIds.includes(collectionId)) {
+                if (!ownedIds.includes(collectionId)) {
                     shelvesChanged();
                 }
                 const [moved] = await tx
@@ -109,7 +109,8 @@ const account = new Hono<AppEnv>()
                     .where(
                         and(
                             eq(collectionMember.collectionId, collectionId),
-                            eq(collectionMember.userId, newOwnerId)
+                            eq(collectionMember.userId, newOwnerId),
+                            ne(collectionMember.userId, me)
                         )
                     )
                     .returning({ userId: collectionMember.userId });

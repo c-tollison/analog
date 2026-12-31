@@ -24,6 +24,7 @@ import { Spinner } from '@/components/shadcn-components/spinner';
 import { useDeleteAccount, useSharedShelves } from '@/composables/useAccount';
 import { useAppForm } from '@/composables/useAppForm';
 import { DeleteAccountFormSchema } from '@/lib/auth-schemas';
+import { staggerIn } from '@/lib/motion';
 
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -109,7 +110,8 @@ const { submit, formError, isSubmitting, fieldProps } = useAppForm({
                 </div>
                 <ItemGroup class="gap-2">
                     <Item
-                        v-for="shelf in shelves"
+                        v-for="(shelf, index) in shelves"
+                        v-bind="staggerIn(index)"
                         :key="shelf.id"
                         variant="outline"
                     >
