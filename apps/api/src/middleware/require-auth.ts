@@ -1,5 +1,5 @@
 import type { AppEnv } from '../lib/app-env.js';
-import { auth, posthog } from '../lib/init.js';
+import { auth } from '../lib/init.js';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
 
@@ -20,5 +20,5 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
     c.set('user', response.user);
     c.set('session', response.session);
 
-    await posthog().withContext({ distinctId: response.user.id }, next);
+    await next();
 });

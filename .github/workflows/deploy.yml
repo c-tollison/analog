@@ -97,3 +97,31 @@ jobs:
               # The only thing the VPS accepts from this key is an image tag.
               # Must match the `type=sha` tag above (7-char short sha).
               run: ssh vps "sha-${GITHUB_SHA::7}"
+
+    # A good deploy goes to `maintenance` and a failed one to `alerts`.
+    notify:
+        needs: [check, build, deploy]
+        if: ${{ !cancelled() }}
+        runs-on: ubuntu-latest
+        permissions: {}
+        steps:
+            - name: Post to Discord
+              env:
+                  FAILED: ${{ contains(needs.*.result, 'failure') }}
+                  ALERTS: ${{ secrets.DISCORD_ALERTS_WEBHOOK }}
+                  MAINTENANCE: ${{ secrets.DISCORD_MAINTENANCE_WEBHOOK }}
+                  COMMIT: ${{ github.event.head_commit.message || github.sha }}
+                  RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+              run: |
+                  # Merge commits have the PR title on a later line.
+                  title=$(grep -v '^Merge pull request' <<<"$COMMIT" | grep -m 1 .)
+                  if [ "$FAILED" = true ]; then
+                      webhook=$ALERTS
+                      message="🔴 **Analog deploy failed:** $title"
+                  else
+                      webhook=$MAINTENANCE
+                      message="🟢 **Analog deployed:** $title"
+                  fi
+                  jq -n --arg text "$message"$'\n'"[View the run](<$RUN>)" \
+                      '{content: $text, allowed_mentions: {parse: []}}' |
+                      curl -fsS -H 'Content-Type: application/json' -d @- "$webhook"

@@ -2,8 +2,8 @@ import type { Config } from './lib/config.js';
 import { getCorsConfig } from './lib/cors.js';
 import { checkDatabase } from './lib/db.js';
 import { auth, db, logger } from './lib/init.js';
-import { errorContext } from './middleware/error-context.js';
 import { createErrorHandler } from './middleware/error-handler.js';
+import { countFailedSignIns } from './middleware/failed-sign-ins.js';
 import { createRequestLoggerMiddleware } from './middleware/request-logger.js';
 import { requireAuth } from './middleware/require-auth.js';
 import admin from './routes/admin.js';
@@ -18,6 +18,7 @@ import series from './routes/series.js';
 import users from './routes/users.js';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import { contextStorage } from 'hono/context-storage';
 import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import { requestId } from 'hono/request-id';
@@ -43,6 +44,7 @@ export function createApp(config: Config) {
         }
     });
 
+    app.use('*', contextStorage());
     app.use('*', cors(getCorsConfig(config.cors)));
     const limitBody = bodyLimit({ maxSize: MAX_BODY_BYTES });
     const limitUpload = bodyLimit({
@@ -60,7 +62,6 @@ export function createApp(config: Config) {
     );
     app.use('*', secureHeaders());
     app.use('*', requestId());
-    app.use('*', errorContext);
     app.use('*', createRequestLoggerMiddleware(logger()));
 
     app.notFound(() => {
@@ -69,6 +70,7 @@ export function createApp(config: Config) {
     app.onError(createErrorHandler(logger()));
 
     const api = app.basePath('/api');
+    api.use('/auth/*', countFailedSignIns);
     api.on(['POST', 'GET'], '/auth/*', (c) => auth().handler(c.req.raw));
     return api
         .use(requireAuth)

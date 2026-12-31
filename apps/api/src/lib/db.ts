@@ -46,3 +46,14 @@ export function createDbClient(config: Config, logger: Logger): Database {
 export async function checkDatabase(db: Database): Promise<void> {
     await db.$client.query(HEALTH_QUERY);
 }
+
+const UNUSABLE_TEXT_CODES: unknown[] = ['22021', '22P05'];
+
+/** True when Postgres refused text it can't store, like a null byte. */
+export function isUnusableText(error: unknown): boolean {
+    return (
+        error instanceof Error &&
+        (('code' in error && UNUSABLE_TEXT_CODES.includes(error.code)) ||
+            isUnusableText(error.cause))
+    );
+}

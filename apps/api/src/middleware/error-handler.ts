@@ -1,25 +1,26 @@
+import { isUnusableText } from '../lib/db.js';
 import type { Logger } from '../lib/logger.js';
 import type { ErrorHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 
 export function createErrorHandler(logger: Logger): ErrorHandler {
     return (err, c) => {
-        const requestId = c.get('requestId');
-
         if (err instanceof HTTPException) {
             const { status } = err;
             if (status >= 500) {
-                logger.error({ requestId, status, err }, 'HTTP error');
+                logger.error({ status, err }, 'HTTP error');
             } else {
-                logger.warn(
-                    { requestId, status, error: err.message },
-                    'HTTP error'
-                );
+                logger.warn({ status, error: err.message }, 'HTTP error');
             }
-            return c.json({ error: err.message }, err.status);
+            return c.json({ error: err.message }, status);
         }
 
-        logger.error({ requestId, err }, 'Unhandled error');
+        if (isUnusableText(err)) {
+            logger.warn('Text the database cannot store');
+            return c.json({ error: 'That has a character we can’t use' }, 400);
+        }
+
+        logger.error({ err }, 'Unhandled error');
         return c.json({ error: 'Internal server error' }, 500);
     };
 }

@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, isNull, or, schema } from '@analog/db';
 
 import { refreshBook } from '../lib/books.js';
 import { loadConfig } from '../lib/config.js';
-import { db, init, logger } from '../lib/init.js';
+import { close, db, init, logger } from '../lib/init.js';
 import { HTTPException } from 'hono/http-exception';
 
 // Looks up unverified books with an ISBN that Google Books or Open Library
@@ -87,7 +87,7 @@ async function main() {
         await sleep(PAUSE_MS);
     }
     logger().info({ count: books.length, failed }, 'Done');
-    await db().$client.end();
+    await close();
 }
 
 function sleep(ms: number) {

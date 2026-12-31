@@ -3,9 +3,12 @@ import type { Database } from '@analog/db';
 import { type Auth, CreateAuthInstance } from './auth.js';
 import type { Config } from './config.js';
 import { createDbClient } from './db.js';
+import { createLogExport } from './log-export.js';
 import { createLogger, type Logger } from './logger.js';
-import { createPostHog } from './posthog.js';
+import { createPostHog, reportError } from './posthog.js';
 import type { PostHog } from 'posthog-node';
+
+const REPORT_TIMEOUT_MS = 3_000;
 
 export interface Container {
     logger: Logger;
@@ -13,13 +16,18 @@ export interface Container {
     posthog: PostHog;
     db: Database;
     auth: Auth;
+    /** Closes the database and sends any reports still waiting. */
+    close: () => Promise<void>;
 }
 
 export async function createContainer(cfg: Config): Promise<Container> {
     const posthog = createPostHog(cfg);
-    const logger = createLogger(cfg.stage, (error, logMessage) =>
-        posthog.captureException(error, { properties: { logMessage } })
-    );
+    const logExport = cfg.posthog.enabled ? createLogExport(cfg) : undefined;
+    const logger = createLogger({
+        stage: cfg.stage,
+        onError: (error, logMessage) => reportError(posthog, error, logMessage),
+        logExport,
+    });
     const db = createDbClient(cfg, logger);
     const auth = CreateAuthInstance(cfg, logger, db);
 
@@ -29,6 +37,13 @@ export async function createContainer(cfg: Config): Promise<Container> {
         posthog,
         db,
         auth,
+        close: async () => {
+            await db.$client.end();
+            await Promise.all([
+                posthog.shutdown(REPORT_TIMEOUT_MS),
+                logExport?.shutdown(),
+            ]);
+        },
     };
 }
 
@@ -52,6 +67,8 @@ export const config = (): Config => assertInit(_container, 'config').config;
 export const posthog = (): PostHog => assertInit(_container, 'posthog').posthog;
 export const db = (): Database => assertInit(_container, 'db').db;
 export const auth = (): Auth => assertInit(_container, 'auth').auth;
+export const close = (): Promise<void> =>
+    assertInit(_container, 'close').close();
 
 export async function init(cfg: Config): Promise<void> {
     setContainer(await createContainer(cfg));

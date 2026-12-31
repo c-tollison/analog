@@ -2,7 +2,8 @@ import { eq, schema } from '@analog/db';
 import { UserRole } from '@analog/types';
 
 import { loadConfig } from '../lib/config.js';
-import { db, init, logger } from '../lib/init.js';
+import { close, db, init, logger, posthog } from '../lib/init.js';
+import { sendAlert } from '../lib/posthog.js';
 import { z } from 'zod';
 
 // Sets a user's role by email. There is no API for this, so nobody can make
@@ -29,13 +30,19 @@ async function main() {
             .update(user)
             .set({ role })
             .where(eq(user.email, email))
-            .returning({ email: user.email, role: user.role });
+            .returning({ id: user.id, role: user.role });
         if (!updated) {
             throw new Error(`No user with email ${email}`);
         }
         logger().info(updated, 'Role updated');
+        if (role === UserRole.Admin) {
+            sendAlert(
+                posthog(),
+                `A user became an admin. User ID: ${updated.id}`
+            );
+        }
     } finally {
-        await db().$client.end();
+        await close();
     }
 }
 

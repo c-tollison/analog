@@ -13,6 +13,7 @@ import {
 } from '@analog/types';
 
 import type { Config } from './config.js';
+import { isUnusableText } from './db.js';
 import { createEmailSender } from './email.js';
 import type { Logger } from './logger.js';
 import { betterAuth } from 'better-auth';
@@ -113,7 +114,8 @@ export function CreateAuthInstance(
         },
         onAPIError: {
             onError: (error) => {
-                if (!isAPIError(error) || error.statusCode >= 500) {
+                const isOurs = !isAPIError(error) || error.statusCode >= 500;
+                if (isOurs && !isUnusableText(error)) {
                     logger.error({ err: error }, 'Auth error');
                 }
             },
