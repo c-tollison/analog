@@ -155,7 +155,7 @@ async function moveItemInto(
         .set({ catalogItemId: intoId, main: false, pending })
         .where(eq(catalogItemIsbn.catalogItemId, fromId));
     await tx.delete(catalogItem).where(eq(catalogItem.id, fromId));
-    await refreshItemStats(intoId, tx);
+    await refreshItemStats([intoId], tx);
 }
 
 /**
@@ -462,8 +462,7 @@ async function moveIsbnToNewItem(
                     )
                 );
         }
-        await refreshItemStats(fromId, tx);
-        await refreshItemStats(created, tx);
+        await refreshItemStats([fromId, created], tx);
         return created;
     });
 }

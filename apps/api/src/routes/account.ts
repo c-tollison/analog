@@ -6,11 +6,12 @@ import { isOwnerMember, ownerMember } from '../lib/collections.js';
 import { confirmPassword } from '../lib/confirm-password.js';
 import { userColumns } from '../lib/friends.js';
 import { auth, db } from '../lib/init.js';
+import { refreshItemStats } from '../lib/progress.js';
 import { schemaValidator } from '../lib/validator.js';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 
-const { collection, collectionMember, user } = schema;
+const { collection, collectionMember, progress, user } = schema;
 
 function shelvesChanged(): never {
     throw new HTTPException(409, {
@@ -125,8 +126,16 @@ const account = new Hono<AppEnv>()
                     ownedIds.filter((id) => !newOwners.get(id))
                 )
             );
+            const logged = await tx
+                .select({ id: progress.catalogItemId })
+                .from(progress)
+                .where(eq(progress.userId, me));
             // Everything else that's theirs goes with them.
             await tx.delete(user).where(eq(user.id, me));
+            await refreshItemStats(
+                logged.map(({ id }) => id),
+                tx
+            );
         });
 
         const signedOut = await auth().api.signOut({
