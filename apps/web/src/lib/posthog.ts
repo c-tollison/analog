@@ -73,21 +73,22 @@ export function startErrorReports() {
     });
 }
 
-export function setErrorReportUser(userId: string) {
+/** Puts the signed-in user's ID on reports, or takes it off with no ID. */
+export function setErrorReportUser(userId: string | undefined) {
     if (!posthog.__loaded) {
         return;
     }
-    const isSomeoneElse =
-        posthog.get_property('$user_state') === 'identified' &&
-        posthog.get_distinct_id() !== userId;
-    if (isSomeoneElse) {
+    const current =
+        posthog.get_property('$user_state') === 'identified'
+            ? posthog.get_distinct_id()
+            : undefined;
+    if (userId === current) {
+        return;
+    }
+    if (current) {
         posthog.reset();
     }
-    posthog.identify(userId);
-}
-
-export function clearErrorReportUser() {
-    if (posthog.__loaded) {
-        posthog.reset();
+    if (userId) {
+        posthog.identify(userId);
     }
 }

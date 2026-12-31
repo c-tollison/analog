@@ -1,4 +1,5 @@
 import { authClient, type Session } from '@/lib/auth';
+import { setErrorReportUser } from '@/lib/posthog';
 import { queryClient } from '@/lib/query';
 
 import { defineStore } from 'pinia';
@@ -42,6 +43,7 @@ export const useSessionStore = defineStore('session', () => {
                 }
 
                 cached.value = data;
+                setErrorReportUser(data?.user.id);
                 return data;
             })
             .finally(() => {

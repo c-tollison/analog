@@ -1,13 +1,12 @@
 import App from './App.vue';
 import { VueQueryPlugin } from '@tanstack/vue-query';
 import { createPinia } from 'pinia';
-import { createApp, watch } from 'vue';
+import { createApp } from 'vue';
 import './assets/style.css';
 import { setUnauthorizedHandler } from './lib/auth';
-import { setErrorReportUser, startErrorReports } from './lib/posthog';
+import { startErrorReports } from './lib/posthog';
 import { queryClient } from './lib/query';
 import { router } from './router';
-import { useSessionStore } from './stores/session';
 
 startErrorReports();
 
@@ -33,15 +32,5 @@ if (import.meta.env.PROD) {
 app.use(createPinia());
 app.use(VueQueryPlugin, { queryClient });
 app.use(router);
-
-const sessionStore = useSessionStore();
-watch(
-    () => sessionStore.session?.user.id,
-    (userId) => {
-        if (userId) {
-            setErrorReportUser(userId);
-        }
-    }
-);
 
 app.mount('#app');
