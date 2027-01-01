@@ -1,8 +1,8 @@
 # Production stack. Lives at ~/analog/ on the VPS next to a .env (see
 # .env.example) and a migrate.env, which holds the login for migrations. Joins
 # the shared `vps` (Traefik), `db` (Postgres) and `redis` networks from
-# vps-infra. Nothing here publishes a port; Traefik is the only way in. Only api
-# and migrate can reach Postgres, and only api Redis.
+# vps-infra. Nothing here publishes a port; visitors come through Cloudflare's
+# tunnel and Traefik. Only api and migrate can reach Postgres, and only api Redis.
 #
 # IMAGE_TAG comes from .env; vps-infra's deploy.sh writes it on every deploy.
 # To roll back, set it to an older `sha-<commit>` and `docker compose up -d`.
@@ -60,8 +60,6 @@ services:
             - "docker-rollout.pre-stop-hook=touch /tmp/drain && sleep 20"
             - "traefik.enable=true"
             - "traefik.http.routers.analog-api.rule=Host(`analog.coji-dev.com`) && PathPrefix(`/api`)"
-            - "traefik.http.routers.analog-api.entrypoints=websecure"
-            - "traefik.http.routers.analog-api.tls.certresolver=letsencrypt"
             - "traefik.http.services.analog-api.loadbalancer.server.port=3001"
 
     web:
@@ -91,8 +89,6 @@ services:
             - "docker-rollout.pre-stop-hook=touch /tmp/drain && sleep 20"
             - "traefik.enable=true"
             - "traefik.http.routers.analog-web.rule=Host(`analog.coji-dev.com`)"
-            - "traefik.http.routers.analog-web.entrypoints=websecure"
-            - "traefik.http.routers.analog-web.tls.certresolver=letsencrypt"
             - "traefik.http.services.analog-web.loadbalancer.server.port=8080"
             # Keeps a visitor on one version mid-deploy, so a new page never
             # asks the old container for files it doesn't have.

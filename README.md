@@ -85,9 +85,9 @@ which it can't format. Prettier formats `.vue` files. Both run in
 ## Deployment
 
 The app runs on a VPS set up with [vps-infra](https://github.com/c-tollison/vps-infra).
-vps-infra provides the shared `vps`, `db` and `redis` Docker networks, Traefik
-with automatic HTTPS, one Postgres server, one Redis server and the deploy
-script.
+vps-infra provides the shared `vps`, `db` and `redis` Docker networks, Traefik,
+one Postgres server, one Redis server and the deploy script. Visitors reach it
+through a Cloudflare Tunnel. Its README has the Cloudflare settings.
 
 Every push to `main` runs `.github/workflows/deploy.yml`. The workflow lints
 and builds, then builds both images for amd64. It pushes them to GitHub
@@ -115,7 +115,7 @@ one directory:
    `~/analog/migrate.env` with one line, `DATABASE_URL=` and the URL from step 1.
    Then write `~/analog/.env` from `.env.example` with these values:
     - `STAGE=deployed`
-    - `DATABASE_URL` set to the URL from step 1. Step 7 replaces it
+    - `DATABASE_URL` set to the URL from step 1. Step 8 replaces it
     - `BETTER_AUTH_SECRET` set to the output of `openssl rand -base64 32`
     - `RESEND_API_KEY` set to a Resend sending key for the domain in
       `[deployed.email].from` in `apps/api/config/config.toml`
@@ -168,20 +168,24 @@ one directory:
     | `DISCORD_ALERTS_WEBHOOK`      | webhook for the `alerts` channel, gets failed deploys         |
     | `DISCORD_MAINTENANCE_WEBHOOK` | webhook for the `maintenance` channel, gets good deploys      |
 
-6. **First deploy.** Push to `main` and watch the run under Actions. The
+6. **Address.** In Cloudflare, open the tunnel and add a route from
+   `analog.coji-dev.com` to `http://traefik:8000`. This makes the DNS record too.
+   The rest of the Cloudflare settings are in the `vps-infra` README.
+7. **First deploy.** Push to `main` and watch the run under Actions. The
    deploy job ends with `docker compose ps`. The api and web services should
    be healthy. Then run `curl https://analog.coji-dev.com/api/health`.
    It returns a 503 if the API can't reach the database.
-7. **Database login.** Once the tables exist, run
+8. **Database login.** Once the tables exist, run
    `scripts/create-app-login.sh analog` in `vps-infra`. Put the URL it prints in
    `~/analog/.env` as `DATABASE_URL`, then run `docker compose up -d` in
    `~/analog`. The API can now read and write rows, but not change or drop
    tables.
-8. **Protect `main`.** In Settings, then Rules, add a ruleset for `main` that
+9. **Protect `main`.** In Settings, then Rules, add a ruleset for `main` that
    needs a pull request with 0 approvals and a passing `check-and-build`, and
    blocks force pushes and deletion.
 
-If the first deploy fails, the cause is usually a wrong secret. Fix it and
+If the first deploy fails, the cause is usually a wrong secret. If it works but
+the site doesn't load, check the tunnel route. Fix it and
 click "Re-run failed jobs". You don't need a new push.
 
 ### Day to day
@@ -201,7 +205,7 @@ click "Re-run failed jobs". You don't need a new push.
   revert or fix the bad commit on `main` too.
   Migrations don't roll back: the old code runs against the new schema.
 - **Compose changes.** Copy the new `docker-compose.yml` to the VPS by hand
-  and run `docker compose up -d`.
+  and run `docker compose up -d`. If `vps-infra` changed too, update that first.
 - **Migrations.** On every deploy, the `migrate` service applies any new SQL
   migrations from `packages/db/drizzle` before the new API starts. With no new
   migrations it does nothing. The old API keeps running on the new schema for

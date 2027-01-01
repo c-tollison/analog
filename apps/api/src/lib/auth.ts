@@ -24,6 +24,7 @@ import {
     finishPasskeyRequest,
     USE_PASSKEY_PATH,
 } from './passkeys.js';
+import { VISITOR_IP_HEADERS } from './visitor-ip.js';
 import { passkey } from '@better-auth/passkey';
 // TypeScript can't name the type of `auth` without this.
 import type {} from '@simplewebauthn/server';
@@ -138,7 +139,7 @@ export function CreateAuthInstance(
         disabledPaths: DISABLED_PATHS,
         advanced: {
             database: { generateId: 'uuid' },
-            ipAddress: { ipAddressHeaders: ['x-forwarded-for'] },
+            ipAddress: { ipAddressHeaders: VISITOR_IP_HEADERS },
         },
         logger: {
             level: config.stage === Stage.Local ? 'debug' : 'warn',

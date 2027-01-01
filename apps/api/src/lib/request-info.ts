@@ -1,5 +1,6 @@
 import type { AppEnv } from './app-env.js';
 import { sanitizePath } from './sanitize-path.js';
+import { VISITOR_IP_HEADERS } from './visitor-ip.js';
 import { tryGetContext } from 'hono/context-storage';
 import type { RequestIdVariables } from 'hono/request-id';
 import { z } from 'zod';
@@ -21,7 +22,7 @@ export function getRequestInfo() {
         sessionId: SessionIdSchema.safeParse(
             c.req.header('x-posthog-session-id')
         ).data,
-        ip: c.req.header('x-forwarded-for'),
+        ip: VISITOR_IP_HEADERS.map((name) => c.req.header(name)).find(Boolean),
         method: c.req.method,
         path: sanitizePath(c.req.path),
     };

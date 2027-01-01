@@ -18,7 +18,7 @@ import { ArrowLeftIcon } from '@lucide/vue';
             </div>
             <h1 class="text-2xl font-semibold">Privacy</h1>
             <p class="text-muted-foreground text-sm">
-                Last updated December 31, 2026
+                Last updated January 1, 2027
             </p>
             <p class="text-sm">
                 This page explains what we collect, why, and who we share it
@@ -91,10 +91,12 @@ import { ArrowLeftIcon } from '@lucide/vue';
                     them, so they can see your IP address.
                 </li>
                 <li>
-                    <strong>Cloudflare</strong> stores our backups. We encrypt
-                    them first. It also checks that you're not a bot when you
-                    sign up or ask for a new code, so it sees your IP address
-                    and details about your browser.
+                    <strong>Cloudflare</strong> sits between you and our server
+                    and blocks attacks. Everything you send to Analog and get
+                    back passes through it, along with your IP address and
+                    details about your browser. It also checks that you're not a
+                    bot when you sign up or ask for a new code, and stores our
+                    backups. We encrypt those first.
                 </li>
             </ul>
             <p>
