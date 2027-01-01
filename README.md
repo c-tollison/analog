@@ -207,6 +207,10 @@ click "Re-run failed jobs". You don't need a new push.
   migrations it does nothing. The old API keeps running on the new schema for
   about 30 seconds, so to drop or rename a column, first deploy code that
   doesn't use it.
+- **Database limits.** Postgres stops a query from the API after 8 seconds, and
+  one from a migration after 15 minutes. The person sees "That took too long",
+  and the error goes to PostHog. To change a limit, see "Postgres limits" in the
+  `vps-infra` README.
 - **Refresh books.** To look up books again when Google Books or Open Library
   didn't answer last time, run `cd ~/analog && docker compose run --rm
   --no-deps api node dist/scripts/refresh-books.js`. Only the missing source
