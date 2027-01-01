@@ -7,7 +7,7 @@ const BASE_URL = 'https://openlibrary.org';
 const COVERS_URL = 'https://covers.openlibrary.org';
 const TIMEOUT_MS = 8_000;
 // Naming the app and a contact email gets 3 requests/second instead of 1.
-const HEADERS = { 'User-Agent': 'Analog/1.0 (tollison.carson@gmail.com)' };
+const HEADERS = { 'User-Agent': 'Analog/1.0 (analog.books.app@gmail.com)' };
 
 const EditionSchema = z.object({
     key: z.string(),
