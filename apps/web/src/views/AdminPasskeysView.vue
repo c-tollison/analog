@@ -35,12 +35,15 @@ import { useSessionStore } from '@/stores/session';
 import { KeyRoundIcon, PlusIcon, Trash2Icon } from '@lucide/vue';
 import { useIntervalFn, useNow } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 const route = useRoute();
 const router = useRouter();
-const { session } = storeToRefs(useSessionStore());
+const sessionStore = useSessionStore();
+const { session } = storeToRefs(sessionStore);
+// Access may have ended on another device.
+onMounted(() => sessionStore.refresh());
 
 const { data: passkeys, error: loadError } = usePasskeys();
 const add = useAddPasskey();

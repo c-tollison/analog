@@ -1,4 +1,4 @@
-import { SESSION_FIELDS, USER_FIELDS } from '@analog/types';
+import { hasAdminAccess, SESSION_FIELDS, USER_FIELDS } from '@analog/types';
 import { useSessionStore } from '@/stores/session';
 
 import { API_URL } from './env';
@@ -44,6 +44,17 @@ let unauthorizedHandler: UnauthorizedHandler | undefined;
 /** Registered once at startup so this module doesn't need to import the router. */
 export function setUnauthorizedHandler(handler: UnauthorizedHandler): void {
     unauthorizedHandler = handler;
+}
+
+/**
+ * Called when the API refuses a request. Admin access may have ended on another
+ * device, so load the session again and the next admin page asks for a passkey.
+ */
+export function reportForbidden(): void {
+    const store = useSessionStore();
+    if (hasAdminAccess(store.session?.session)) {
+        void store.refresh();
+    }
 }
 
 /** Called when the API rejects a request because the session is gone. */
