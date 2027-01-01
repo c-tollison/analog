@@ -4,6 +4,7 @@ import { checkDatabase } from './lib/db.js';
 import { auth, db, logger } from './lib/init.js';
 import { createErrorHandler } from './middleware/error-handler.js';
 import { countFailedSignIns } from './middleware/failed-sign-ins.js';
+import { noStore } from './middleware/no-store.js';
 import {
     countRefusedRequests,
     limitRequests,
@@ -36,6 +37,8 @@ const COVER_UPLOAD_PATH = /^\/api\/admin\/items\/[^/]+\/isbns\/[^/]+\/cover$/;
 
 export function createApp(config: Config) {
     const app = new Hono();
+
+    app.use('*', noStore);
 
     app.get('/api/health', async (c) => {
         try {
