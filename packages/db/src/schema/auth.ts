@@ -60,6 +60,8 @@ export const session = appSchema.table(
         userId: uuid('user_id')
             .notNull()
             .references(() => user.id, { onDelete: 'cascade' }),
+        // When they last used a passkey. Admin pages need a recent one.
+        passkeyUsedAt: timestamp('passkey_used_at'),
     },
     (table) => [index('session_userId_idx').on(table.userId)]
 );
@@ -123,6 +125,26 @@ export const twoFactor = appSchema.table(
         index('twoFactor_secret_idx').on(table.secret),
         index('twoFactor_userId_idx').on(table.userId),
     ]
+);
+
+export const passkey = appSchema.table(
+    'passkey',
+    {
+        id: uuid('id').default(sql`pg_catalog.gen_random_uuid()`).primaryKey(),
+        name: text('name'),
+        publicKey: text('public_key').notNull(),
+        userId: uuid('user_id')
+            .notNull()
+            .references(() => user.id, { onDelete: 'cascade' }),
+        credentialID: text('credential_id').notNull().unique(),
+        counter: integer('counter').notNull(),
+        deviceType: text('device_type').notNull(),
+        backedUp: boolean('backed_up').notNull(),
+        transports: text('transports'),
+        createdAt: timestamp('created_at').defaultNow(),
+        aaguid: text('aaguid'),
+    },
+    (table) => [index('passkey_user_id_idx').on(table.userId)]
 );
 
 export const userRelations = relations(user, ({ many }) => ({

@@ -1,11 +1,12 @@
 import { type ClientResponse, hcWithType } from '@analog/api/client';
 import { ApiErrorResponseSchema, GENERIC_ERROR_MESSAGE } from '@analog/types';
 
-import { reportUnauthorized } from './auth';
+import { reportForbidden, reportUnauthorized } from './auth';
 import { API_URL } from './env';
 
 export const NETWORK_ERROR_STATUS = 0;
 const UNAUTHORIZED_STATUS = 401;
+const FORBIDDEN_STATUS = 403;
 
 export type ApiClient = ReturnType<typeof hcWithType>['api'];
 
@@ -24,6 +25,8 @@ const wrappedFetch: typeof fetch = async (input, init) => {
         const res = await fetch(input, { ...init, credentials: 'include' });
         if (res.status === UNAUTHORIZED_STATUS) {
             reportUnauthorized();
+        } else if (res.status === FORBIDDEN_STATUS) {
+            reportForbidden();
         }
         return res;
     } catch {

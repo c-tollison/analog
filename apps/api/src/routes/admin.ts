@@ -1,9 +1,9 @@
-import { AdminGoogleSearchQuerySchema, UserRole } from '@analog/types';
+import { AdminGoogleSearchQuerySchema } from '@analog/types';
 
 import type { AppEnv } from '../lib/app-env.js';
 import { searchGoogleBooks } from '../lib/google-books.js';
 import { schemaValidator } from '../lib/validator.js';
-import { requireRole } from '../middleware/require-role.js';
+import { adminOnly } from '../middleware/admin-only.js';
 import adminItems from './admin-items.js';
 import adminPeople from './admin-people.js';
 import adminPublishers from './admin-publishers.js';
@@ -12,7 +12,7 @@ import { Hono } from 'hono';
 
 // Admins only: changes to data every user shares, and adding to it.
 const admin = new Hono<AppEnv>()
-    .use(requireRole(UserRole.Admin))
+    .use(adminOnly)
     .route('/items', adminItems)
     .route('/series', adminSeries)
     .route('/people', adminPeople)

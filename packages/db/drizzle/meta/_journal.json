@@ -239,6 +239,13 @@
       "when": 1798737048223,
       "tag": "0033_allow_recordings",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798753012980,
+      "tag": "0034_passkeys_and_admin_actions",
+      "breakpoints": true
     }
   ]
 }

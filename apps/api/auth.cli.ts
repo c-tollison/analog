@@ -18,5 +18,6 @@ export const auth = CreateAuthInstance(
     config,
     logger,
     createDbClient(config, logger),
-    createLimits(createRedis(config, logger), logger, () => {})
+    createLimits(createRedis(config, logger), logger, () => {}),
+    () => {}
 );

@@ -1,3 +1,4 @@
+export * from './admin-action.js';
 export * from './auth.js';
 export * from './catalog-item.js';
 export * from './catalog-item-genre.js';

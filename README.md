@@ -54,6 +54,10 @@ pnpm books:refresh
 pnpm users:set-role you@example.com admin
 pnpm users:set-role you@example.com member
 
+# Remove someone's passkeys and sign them out, for a lost device or a passkey
+# they didn't add. They can then add a new one.
+pnpm users:remove-passkeys you@example.com
+
 # Add one or more shadcn-vue components to the web app
 pnpm add-component button
 pnpm add-component button card dialog
@@ -99,6 +103,7 @@ one directory:
 ~/analog/
   docker-compose.yml   # copied by hand, from this repo
   .env                 # written once by hand, never leaves the box
+  migrate.env          # the same. Holds the login that can change tables
   deploy.log           # output of the last deploy, written by deploy.sh
 ```
 
@@ -106,10 +111,11 @@ one directory:
 
 1. **Database.** On the VPS, in `vps-infra`, run `scripts/create-db.sh analog`.
    Keep the URL it prints.
-2. **Env file.** On the VPS, run `mkdir ~/analog`. Write `~/analog/.env`
-   from `.env.example` with these values:
+2. **Env files.** On the VPS, run `mkdir -m 700 ~/analog`. Write
+   `~/analog/migrate.env` with one line, `DATABASE_URL=` and the URL from step 1.
+   Then write `~/analog/.env` from `.env.example` with these values:
     - `STAGE=deployed`
-    - `DATABASE_URL` set to the URL from step 1
+    - `DATABASE_URL` set to the URL from step 1. Step 7 replaces it
     - `BETTER_AUTH_SECRET` set to the output of `openssl rand -base64 32`
     - `RESEND_API_KEY` set to a Resend sending key for the domain in
       `[deployed.email].from` in `apps/api/config/config.toml`
@@ -121,7 +127,7 @@ one directory:
       widget. Its site key is public and goes in `deploy.yml`
     - `IMAGE_TAG` left empty
 
-    Then run `chmod 600 ~/analog/.env`.
+    Then run `chmod 600 ~/analog/.env ~/analog/migrate.env`.
 3. **Compose file.** Copy `docker-compose.yml` from this repo to `~/analog/`.
    Copy it again whenever it changes. The workflow doesn't deliver it.
 4. **Deploy key.** On your laptop:
@@ -146,8 +152,10 @@ one directory:
     ssh -i ~/.ssh/analog-deploy -o IdentitiesOnly=yes -p <port> <user>@<host> 'docker ps'
     ssh -i ~/.ssh/analog-deploy -o IdentitiesOnly=yes -p <port> <user>@<host> sha-<short sha>
     ```
-5. **Secrets.** In the repo, open Settings, then Secrets and variables, then
-   Actions, and add:
+5. **Secrets.** In the repo, open Settings, then Environments. Create
+   `production` and only let the `main` branch use it. Add the `VPS_*` secrets
+   there, so a workflow on another branch can't read them. Add the rest under
+   Secrets and variables, then Actions:
 
     | Secret                        | Value                                                         |
     | ----------------------------- | ------------------------------------------------------------- |
@@ -164,13 +172,21 @@ one directory:
    deploy job ends with `docker compose ps`. The api and web services should
    be healthy. Then run `curl https://analog.coji-dev.com/api/health`.
    It returns a 503 if the API can't reach the database.
+7. **Database login.** Once the tables exist, run
+   `scripts/create-app-login.sh analog` in `vps-infra`. Put the URL it prints in
+   `~/analog/.env` as `DATABASE_URL`, then run `docker compose up -d` in
+   `~/analog`. The API can now read and write rows, but not change or drop
+   tables.
+8. **Protect `main`.** In Settings, then Rules, add a ruleset for `main` that
+   needs a pull request with 0 approvals and a passing `check-and-build`, and
+   blocks force pushes and deletion.
 
 If the first deploy fails, the cause is usually a wrong secret. Fix it and
 click "Re-run failed jobs". You don't need a new push.
 
 ### Day to day
 
-- **Deploy.** Push to `main`. New containers start next to the old ones and
+- **Deploy.** Merge a PR to `main`. New containers start next to the old ones and
   take over once they're healthy, so the site stays up.
 - **Failed deploy.** If migrations fail or a container never gets healthy, the
   deploy fails and the old version keeps running. The reason is in
@@ -201,6 +217,14 @@ click "Re-run failed jobs". You don't need a new push.
   run --rm --no-deps api node dist/scripts/set-role.js you@example.com
   admin`. Use `member` to undo it. The change can take up to 5 minutes to
   reach their session. Then they reload the app.
+- **Passkeys.** Admin pages need a passkey, and stay open for 12 hours after it's
+  used. An admin adds their first one when they open the dashboard, so do that
+  right after making someone an admin. They need to have signed in within the
+  last day. Each new passkey posts to `alerts`. For a lost device, run
+  `cd ~/analog && docker compose run --rm --no-deps api node
+  dist/scripts/remove-passkeys.js you@example.com`.
+- **Admin record.** Every change an admin makes is a row in `app.admin_action`:
+  who, what and when.
 
 ### Dependencies
 

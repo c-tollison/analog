@@ -10,7 +10,7 @@ import { z } from 'zod';
 // themselves an admin from the app.
 // Usage: set-role <email> <admin|member>
 
-const { user } = schema;
+const { adminAction, user } = schema;
 
 const ArgsSchema = z.tuple([
     z.email().transform((email) => email.toLowerCase()),
@@ -38,7 +38,12 @@ async function main() {
             logger().info({ id, role }, 'They already have that role');
             return;
         }
-        await db().update(user).set({ role }).where(eq(user.id, id));
+        await db().transaction(async (tx) => {
+            await tx.update(user).set({ role }).where(eq(user.id, id));
+            await tx
+                .insert(adminAction)
+                .values({ action: 'set-role', body: { id, role } });
+        });
         logger().info({ id, role }, 'Role updated');
         if (role === UserRole.Admin) {
             sendAlert(posthog(), `A user became an admin. User ID: ${id}`);

@@ -26,7 +26,7 @@ import {
 } from '@/composables/useAdmin';
 import { useSearchTerm } from '@/composables/useSearchTerm';
 
-import { PlusIcon } from '@lucide/vue';
+import { KeyRoundIcon, PlusIcon } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { z } from 'zod';
@@ -140,12 +140,20 @@ watch(term, (q) => {
     <div class="flex flex-col gap-4">
         <div class="flex items-center justify-between gap-2">
             <h1 class="text-lg font-semibold">Admin dashboard</h1>
-            <Button as-child variant="outline">
-                <RouterLink :to="{ name: 'admin-lookup' }">
-                    <PlusIcon />
-                    Add to catalog
-                </RouterLink>
-            </Button>
+            <div class="flex gap-2">
+                <Button as-child variant="ghost">
+                    <RouterLink :to="{ name: 'admin-passkeys' }">
+                        <KeyRoundIcon />
+                        Passkeys
+                    </RouterLink>
+                </Button>
+                <Button as-child variant="outline">
+                    <RouterLink :to="{ name: 'admin-lookup' }">
+                        <PlusIcon />
+                        Add to catalog
+                    </RouterLink>
+                </Button>
+            </div>
         </div>
 
         <Tabs v-model="tab">

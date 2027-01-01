@@ -119,6 +119,28 @@ export function hasRole(
     return parsed.success && ROLE_RANK[parsed.data] >= ROLE_RANK[role];
 }
 
+export const ADMIN_ACCESS_HOURS = 12;
+
+/** Whether a passkey was used recently enough to open admin pages. */
+export function hasAdminAccess(
+    session: { passkeyUsedAt?: Date | string | null } | null | undefined,
+    now = Date.now()
+): boolean {
+    if (!session?.passkeyUsedAt) {
+        return false;
+    }
+    const age = now - new Date(session.passkeyUsedAt).getTime();
+    return age < ADMIN_ACCESS_HOURS * 60 * 60 * 1000;
+}
+
+export const SESSION_FIELDS = {
+    passkeyUsedAt: {
+        type: 'date' as const,
+        required: false as const,
+        input: false as const,
+    },
+};
+
 export const USER_FIELDS = {
     role: {
         type: [UserRole.Member, UserRole.Admin],

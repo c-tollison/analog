@@ -1,7 +1,8 @@
 # Production stack. Lives at ~/analog/ on the VPS next to a .env (see
-# .env.example). Joins the shared `vps` (Traefik), `db` (Postgres) and `redis`
-# networks from vps-infra. Nothing here publishes a port; Traefik is the only
-# way in. Only api and migrate can reach Postgres, and only api Redis.
+# .env.example) and a migrate.env, which holds the login for migrations. Joins
+# the shared `vps` (Traefik), `db` (Postgres) and `redis` networks from
+# vps-infra. Nothing here publishes a port; Traefik is the only way in. Only api
+# and migrate can reach Postgres, and only api Redis.
 #
 # IMAGE_TAG comes from .env; vps-infra's deploy.sh writes it on every deploy.
 # To roll back, set it to an older `sha-<commit>` and `docker compose up -d`.
@@ -19,24 +20,29 @@ services:
         profiles: [migrate]
         image: ghcr.io/c-tollison/analog-api:${IMAGE_TAG:?set IMAGE_TAG in .env}
         command: node node_modules/@analog/db/dist/scripts/migrate.js
-        env_file: .env
+        # Its login can change tables. The api's can't, and never sees this one.
+        env_file: migrate.env
         networks: [db]
+        cap_drop: [ALL]
         security_opt:
             - no-new-privileges:true
         read_only: true
         tmpfs: [/tmp]
         mem_limit: 256m
+        pids_limit: 100
 
     api:
         image: ghcr.io/c-tollison/analog-api:${IMAGE_TAG:?set IMAGE_TAG in .env}
         restart: unless-stopped
         env_file: .env
         networks: [vps, db, redis]
+        cap_drop: [ALL]
         security_opt:
             - no-new-privileges:true
         read_only: true
         tmpfs: [/tmp]
         mem_limit: 256m
+        pids_limit: 200
         healthcheck:
             test:
                 [
@@ -62,12 +68,14 @@ services:
         image: ghcr.io/c-tollison/analog-web:${IMAGE_TAG:?set IMAGE_TAG in .env}
         restart: unless-stopped
         networks: [vps]
+        cap_drop: [ALL]
         security_opt:
             - no-new-privileges:true
         # Our nginx keeps its pid and temp dirs under /tmp.
         read_only: true
         tmpfs: [/tmp]
         mem_limit: 64m
+        pids_limit: 100
         healthcheck:
             test:
                 [
