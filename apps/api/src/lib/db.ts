@@ -38,6 +38,13 @@ export function createDbClient(config: Config, logger: Logger): Database {
     db.$client.on('error', (error) => {
         logger.error({ err: error }, 'Database connection lost');
     });
+    // The same for a connection in use, like one Postgres closes because its
+    // transaction sat idle. The next query on it fails and reports the error.
+    db.$client.on('connect', (client) => {
+        client.on('error', (error) => {
+            logger.warn({ err: error }, 'Database connection closed');
+        });
+    });
 
     return db;
 }
@@ -48,12 +55,23 @@ export async function checkDatabase(db: Database): Promise<void> {
 }
 
 const UNUSABLE_TEXT_CODES: unknown[] = ['22021', '22P05'];
+// A cancelled query, and a lock that took too long.
+const TIMEOUT_CODES: unknown[] = ['57014', '55P03'];
+
+function hasCode(error: unknown, codes: unknown[]): boolean {
+    return (
+        error instanceof Error &&
+        (('code' in error && codes.includes(error.code)) ||
+            hasCode(error.cause, codes))
+    );
+}
 
 /** True when Postgres refused text it can't store, like a null byte. */
 export function isUnusableText(error: unknown): boolean {
-    return (
-        error instanceof Error &&
-        (('code' in error && UNUSABLE_TEXT_CODES.includes(error.code)) ||
-            isUnusableText(error.cause))
-    );
+    return hasCode(error, UNUSABLE_TEXT_CODES);
+}
+
+/** True when Postgres stopped a query for going over a time limit. */
+export function isDatabaseTimeout(error: unknown): boolean {
+    return hasCode(error, TIMEOUT_CODES);
 }
