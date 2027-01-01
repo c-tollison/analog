@@ -25,11 +25,13 @@
         "build": "tsc",
         "start": "node dist/index.js",
         "refresh-books": "tsx --conditions=development --env-file=.env src/scripts/refresh-books.ts",
-        "set-role": "tsx --conditions=development --env-file=.env src/scripts/set-role.ts"
+        "set-role": "tsx --conditions=development --env-file=.env src/scripts/set-role.ts",
+        "remove-passkeys": "tsx --conditions=development --env-file=.env src/scripts/remove-passkeys.ts"
     },
     "dependencies": {
         "@analog/db": "workspace:*",
         "@analog/types": "workspace:*",
+        "@better-auth/passkey": "catalog:",
         "@hono/node-server": "^2.2.0",
         "@hono/zod-validator": "^0.9.3",
         "@opentelemetry/api": "^1.10.0",
@@ -47,6 +49,7 @@
         "zod": "catalog:"
     },
     "devDependencies": {
+        "@simplewebauthn/server": "13.3.3",
         "@types/node": "catalog:",
         "concurrently": "catalog:",
         "pino-pretty": "^13.2.0",

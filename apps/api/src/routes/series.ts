@@ -5,7 +5,6 @@ import {
     SeriesSearchQuerySchema,
     SeriesVolumesQuerySchema,
     SetVolumeCountSchema,
-    UserRole,
 } from '@analog/types';
 
 import type { AppEnv } from '../lib/app-env.js';
@@ -22,7 +21,7 @@ import {
     volumeGenres,
 } from '../lib/series-details.js';
 import { schemaValidator } from '../lib/validator.js';
-import { requireRole } from '../middleware/require-role.js';
+import { adminOnly } from '../middleware/admin-only.js';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 
@@ -53,7 +52,7 @@ function myProgress(userId: string) {
 const series = new Hono<AppEnv>()
     .put(
         '/:id/volume-count',
-        requireRole(UserRole.Admin),
+        adminOnly,
         schemaValidator('param', IdParamSchema),
         schemaValidator('json', SetVolumeCountSchema),
         async (c) => {

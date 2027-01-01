@@ -40,7 +40,7 @@ export async function createContainer(cfg: Config): Promise<Container> {
     const redis = createRedis(cfg, logger);
     const stopRedis = startRedis(redis, logger, alert);
     const limits = createLimits(redis, logger, alert);
-    const auth = CreateAuthInstance(cfg, logger, db, limits);
+    const auth = CreateAuthInstance(cfg, logger, db, limits, alert);
 
     return {
         logger,

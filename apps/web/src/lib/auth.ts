@@ -1,7 +1,8 @@
-import { USER_FIELDS } from '@analog/types';
+import { SESSION_FIELDS, USER_FIELDS } from '@analog/types';
 import { useSessionStore } from '@/stores/session';
 
 import { API_URL } from './env';
+import { passkeyClient } from '@better-auth/passkey/client';
 import {
     emailOTPClient,
     inferAdditionalFields,
@@ -16,12 +17,15 @@ export const authClient = createAuthClient({
         emailOTPClient(),
         twoFactorClient(),
         usernameClient(),
-        inferAdditionalFields({ user: USER_FIELDS }),
+        passkeyClient(),
+        inferAdditionalFields({ user: USER_FIELDS, session: SESSION_FIELDS }),
     ],
     fetchOptions: {
         credentials: 'include',
         onSuccess: (ctx) => {
-            if (ctx.request.method !== 'GET') {
+            // Passkeys don't change who is signed in.
+            const isPasskey = String(ctx.request.url).includes('/passkey/');
+            if (ctx.request.method !== 'GET' && !isPasskey) {
                 useSessionStore().clear();
             }
         },

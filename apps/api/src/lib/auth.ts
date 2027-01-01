@@ -4,6 +4,7 @@ import {
     PASSWORD_MAX_LENGTH,
     PASSWORD_MIN_LENGTH,
     ResetPasswordSchema,
+    SESSION_FIELDS,
     SignUpSchema,
     Stage,
     UpdateProfileSchema,
@@ -17,6 +18,15 @@ import { isUnusableText } from './db.js';
 import { createEmailSender } from './email.js';
 import { type Limits, SIGN_UPS_PER_IP } from './limits.js';
 import type { Logger } from './logger.js';
+import {
+    checkPasskeyRequest,
+    FIRST_PASSKEY_MAX_AGE,
+    finishPasskeyRequest,
+    USE_PASSKEY_PATH,
+} from './passkeys.js';
+import { passkey } from '@better-auth/passkey';
+// TypeScript can't name the type of `auth` without this.
+import type {} from '@simplewebauthn/server';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api';
@@ -88,7 +98,8 @@ export function CreateAuthInstance(
     config: Config,
     logger: Logger,
     db: Database,
-    limits: Limits
+    limits: Limits,
+    alert: (message: string) => void
 ) {
     const sendEmail = createEmailSender(config, logger);
 
@@ -152,10 +163,12 @@ export function CreateAuthInstance(
         session: {
             expiresIn: SESSION_EXPIRES_IN,
             updateAge: SESSION_UPDATE_AGE,
+            freshAge: FIRST_PASSKEY_MAX_AGE,
             cookieCache: {
                 enabled: true,
                 maxAge: SESSION_COOKIE_CACHE_MAX_AGE,
             },
+            additionalFields: SESSION_FIELDS,
         },
         rateLimit: {
             // Off in dev by default. On, so it can be tested locally.
@@ -192,6 +205,19 @@ export function CreateAuthInstance(
                     }),
                 },
             },
+            session: {
+                create: {
+                    before: async (session, ctx) =>
+                        ctx?.path === USE_PASSKEY_PATH
+                            ? {
+                                  data: {
+                                      ...session,
+                                      passkeyUsedAt: new Date(),
+                                  },
+                              }
+                            : undefined,
+                },
+            },
         },
         plugins: [
             captcha({
@@ -223,6 +249,11 @@ export function CreateAuthInstance(
                     sendOtpEmail(email, otp, type);
                 },
             }),
+            passkey({
+                rpName: 'Analog',
+                // Asks for a fingerprint, face or PIN every time.
+                authenticatorSelection: { userVerification: 'required' },
+            }),
             twoFactor({
                 issuer: 'Analog',
                 trustDeviceMaxAge: TRUST_DEVICE_MAX_AGE,
@@ -248,6 +279,8 @@ export function CreateAuthInstance(
         ],
         hooks: {
             before: createAuthMiddleware(async (ctx) => {
+                await checkPasskeyRequest(db, ctx);
+
                 const schema = BODY_SCHEMAS[ctx.path];
                 if (schema) {
                     const result = schema.safeParse(ctx.body);
@@ -300,6 +333,8 @@ export function CreateAuthInstance(
                         message: refusal,
                     });
                 }
+
+                await finishPasskeyRequest(db, ctx, alert);
             }),
         },
     });

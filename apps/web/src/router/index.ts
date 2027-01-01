@@ -1,4 +1,4 @@
-import { hasRole, UserRole } from '@analog/types';
+import { hasAdminAccess, hasRole, UserRole } from '@analog/types';
 import { trackRestores, trackVisits } from '@/lib/navigation';
 import { whenScrollable } from '@/lib/scroll';
 import { reloadOnMissingFiles } from '@/lib/stale-build';
@@ -162,6 +162,12 @@ export const router = createRouter({
                     meta: { title: 'Admin', requiresRole: UserRole.Admin },
                 },
                 {
+                    path: 'admin/passkeys',
+                    name: 'admin-passkeys',
+                    component: () => import('@/views/AdminPasskeysView.vue'),
+                    meta: { title: 'Passkeys', requiresRole: UserRole.Admin },
+                },
+                {
                     path: 'admin/lookup',
                     name: 'admin-lookup',
                     component: () => import('@/views/AdminLookupView.vue'),
@@ -268,6 +274,21 @@ router.beforeEach(async (to) => {
 
     if (to.meta.requiresRole && !hasRole(session?.user, to.meta.requiresRole)) {
         return { name: 'home' };
+    }
+
+    // Admin pages also need a passkey, which this page asks for. It may have
+    // been used in another tab, so look again first.
+    if (
+        to.meta.requiresRole === UserRole.Admin &&
+        to.name !== 'admin-passkeys' &&
+        !hasAdminAccess(session?.session)
+    ) {
+        const store = useSessionStore();
+        await store.refresh();
+        if (hasAdminAccess(store.session?.session)) {
+            return true;
+        }
+        return { name: 'admin-passkeys', query: { redirect: to.fullPath } };
     }
 
     return true;
